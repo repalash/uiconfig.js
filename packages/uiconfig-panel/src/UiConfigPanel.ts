@@ -240,10 +240,23 @@ export class UiConfigPanel extends UiConfigRendererBase {
         for (const type of FRAME_EVENTS) this.dispatchEvent({type})
     }
 
-    /** uiconfig.js waits for a frame event of the renderer for a `dispatchMode`: the panel asks for a frame then */
+    /**
+     * uiconfig.js waits for a frame event of the renderer for a `dispatchMode`: the panel asks for a frame then. A
+     * disposed panel has no frames: the event is sent at once (an undo step that runs through this panel's methods).
+     */
     addEventListener(type: FrameEvent, listener: (event: IEvent<FrameEvent>) => void) {
         super.addEventListener(type, listener)
-        if (FRAME_EVENTS.includes(type)) this._requestFrame()
+        if (!FRAME_EVENTS.includes(type)) return
+        if (this._disposed) this.dispatchEvent({type})
+        else this._requestFrame()
+    }
+
+    /**
+     * Removes the views of a config that {@link appendChild} added (`UiConfigRendererBase.disposeUiConfig` would clear
+     * `uiRef` and `uiRefType` on the config, which this panel never sets)
+     */
+    disposeUiConfig(config?: UiObjectConfig) {
+        if (config) this.removeChild(config)
     }
 
     private _refreshConfig(config: UiObjectConfig, deep: boolean) {
@@ -290,7 +303,8 @@ export class UiConfigPanel extends UiConfigRendererBase {
                 // shown again: what is in it did not refresh while it was hidden
                 if (!hidden) deep = true
             }
-            if (hidden) return
+            // hidden, or its type function failed (reported when it was made)
+            if (hidden || !node.view) return
             flags = this._refreshSelf(node, force)
         } else if (node.hidden) return
         if (!node.view?.body || !node.open || !node.kids) return

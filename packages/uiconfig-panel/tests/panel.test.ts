@@ -609,3 +609,51 @@ describe('types', () => {
         panel.dispose()
     })
 })
+
+describe('edge cases', () => {
+    test('a dispatchMode of a config: the edit waits for a frame of the panel, which asks for one', async() => {
+        const o = {a: 'x'}
+        const onChange = vi.fn()
+        const panel = new UiConfigPanel()
+        panel.appendChild({type: 'folder', label: 'F', expanded: true, onChange, children: [
+            {type: 'input', label: 'A', dispatchMode: 'postFrame', property: [o, 'a']},
+        ]})
+        const input = q(row(panel.element, 'A'), 'input')
+        input.value = 'y'
+        fire(input, 'change')
+        expect(o.a).toBe('x') // not yet
+        await new Promise(r => setTimeout(r, 50))
+        expect(o.a).toBe('y')
+        expect(onChange).toHaveBeenCalledTimes(1)
+        panel.dispose()
+    })
+
+    test('disposeUiConfig removes the views and writes nothing on the config', () => {
+        const {config} = makeConfig()
+        const panel = new UiConfigPanel()
+        panel.appendChild(config)
+        panel.disposeUiConfig(config)
+        expect(panel.element.children.length).toBe(0)
+        expect(Object.getOwnPropertyNames(config)).not.toContain('uiRef')
+        expect(Object.getOwnPropertyNames(config)).not.toContain('uiRefType')
+        panel.dispose()
+    })
+
+    test('a type function that throws is reported once; the other views work', () => {
+        const onError = vi.fn()
+        const o = {a: 1}
+        const panel = new UiConfigPanel({onError})
+        panel.types.broken = () => { throw new Error('no') }
+        const folder: UiObjectConfig = {type: 'folder', label: 'F', expanded: true, children: [
+            {type: 'broken', label: 'B', property: [o, 'a']},
+            {type: 'number', label: 'A', property: [o, 'a']},
+        ]}
+        panel.appendChild(folder)
+        expect(onError).toHaveBeenCalledTimes(1)
+        o.a = 2
+        folder.uiRefresh!(true, 'immediate')
+        expect(onError).toHaveBeenCalledTimes(1)
+        expect(q(row(panel.element, 'A'), 'input').value).toBe('2')
+        panel.dispose()
+    })
+})
