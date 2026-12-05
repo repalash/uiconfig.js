@@ -11,19 +11,23 @@
         "table": "node table.mjs"
     },
     "dependencies": {
-        "uiconfig.js": "^0.5.2",
-        "uiconfig-tweakpane": "^2.3.1",
+        "@preact/signals-core": "^1.14.5",
+        "lit": "^3.3.3",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "solid-js": "^1.9.20",
+        "three": "^0.186.1",
         "uiconfig-blueprint": "^0.1.0-dev.20",
         "uiconfig-react": "0.0.0",
         "uiconfig-shadcn": "0.0.0",
-        "react": "^18.3.1",
-        "react-dom": "^18.3.1",
-        "three": "^0.186.1"
+        "uiconfig-tweakpane": "^2.3.1",
+        "uiconfig.js": "^0.5.2"
     },
     "devDependencies": {
         "@vitejs/plugin-react": "^4.7.0",
         "tailwindcss": "^3.4.19",
         "tailwindcss-animate": "^1.0.7",
-        "vite": "^7.2.6"
+        "vite": "^7.2.6",
+        "vite-plugin-solid": "^2.11.17"
     }
 }

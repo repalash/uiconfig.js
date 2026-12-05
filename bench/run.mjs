@@ -108,7 +108,7 @@ for (const r of renderers) {
             bench.config.uiRefresh?.(true, 'postFrame')
             await bench.settle(5)
             o.afterDisposeA = {b: has('b', 'CHANGED_2')}
-            o.inputsB = document.getElementById('b').querySelectorAll('input').length
+            o.inputsB = bench.inputValues('b').length
             return o
         })
     } catch (e) { res.error = String(e).slice(0, 300) }

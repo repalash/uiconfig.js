@@ -6,4 +6,9 @@ export const adapters: Record<string, () => Promise<Adapter>> = {
     dom: () => import('./dom').then(m => m.mount),
     react: () => import('./react').then(m => m.mount),
     shadcn: () => import('./shadcn').then(m => m.mount),
+    // baselines: one shared binding layer (baselines/core.ts), only the drawing differs
+    'base-signals': () => import('../baselines/signals').then(m => m.mountSignals),
+    'base-lit': () => import('../baselines/lit').then(m => m.mountLit),
+    'base-solid': () => import('../baselines/solid/Panel').then(m => m.mountSolid),
+    'base-react': () => import('../baselines/reactStore').then(m => m.mountReactStore),
 }

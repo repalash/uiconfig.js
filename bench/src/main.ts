@@ -6,13 +6,23 @@ const settle = async(n = 3) => { for (let i = 0; i < n; i++) await raf() }
 const q = new URLSearchParams(location.search)
 const name = q.get('r') || 'tweakpane'
 
+/** querySelectorAll that also looks inside shadow roots (web-component renderers) */
+function deepAll(root: Element | ShadowRoot, sel: string, out: Element[] = []): Element[] {
+    for (const e of Array.from(root.querySelectorAll('*'))) {
+        if (e.matches(sel)) out.push(e)
+        if (e.shadowRoot) deepAll(e.shadowRoot, sel, out)
+    }
+    return out
+}
+const deepText = (el: Element) => (el.textContent || '')
+
 function countControls(el: HTMLElement) {
     return {
-        inputs: el.querySelectorAll('input').length,
-        selects: el.querySelectorAll('select,[role=combobox]').length,
-        buttons: el.querySelectorAll('button').length,
-        nodes: el.querySelectorAll('*').length,
-        unknown: (el.textContent?.match(/Unknown type/g) || []).length,
+        inputs: deepAll(el, 'input').length,
+        selects: deepAll(el, 'select,[role=combobox]').length,
+        buttons: deepAll(el, 'button').length,
+        nodes: deepAll(el, '*').length,
+        unknown: (deepText(el).match(/Unknown type/g) || []).length,
     }
 }
 
@@ -36,7 +46,7 @@ const api = {
         let last = -1, stable = 0
         for (let i = 0; i < 600 && stable < 3; i++) {
             await raf()
-            const c = el.querySelectorAll('*').length
+            const c = deepAll(el, '*').length
             stable = c === last && c > 10 ? stable + 1 : 0
             last = c
         }
@@ -67,7 +77,7 @@ const api = {
     },
     /** Does a change show in the panel? reads all input values of a container */
     inputValues(where: string) {
-        return Array.from(document.getElementById(where)!.querySelectorAll('input')).map(i => (i as HTMLInputElement).value)
+        return deepAll(document.getElementById(where)!, 'input').map(i => (i as HTMLInputElement).value)
     },
     raf, settle, countControls,
 }
