@@ -1,6 +1,6 @@
 # uiconfig-bench
 
-Benchmarks of the uiconfig renderers (plain DOM `uiconfig.js/dom`, Tweakpane, Blueprint, React sample, shadcn) on one generated
+Benchmarks of the uiconfig renderers (plain DOM `uiconfig.js/dom`, the `uiconfig-panel` prototype, Tweakpane, Blueprint, React sample, shadcn) on one generated
 config, in headless Chromium through Playwright and the Chrome DevTools Protocol.
 
 The config: `N` folders of 12 controls each (checkbox, 2 text, 2 sliders, number, dropdown, color, 2 vec3, monitor,
@@ -31,3 +31,7 @@ Each update phase stops after 8 s, so slow renderers run fewer frames. The numbe
 renderers with each other. `profile.mjs` prints the functions with the most self time during the update loop.
 
 `results-2026-12-05.json` is the first full run.
+
+`screens.html` draws one inspector config with Tweakpane (threepipe's clean theme, `src/screens/tpTheme.css`) next to
+`uiconfig-panel`, light and dark; `npm run screenshots -w uiconfig-bench` (after a build) saves them at 2x in
+`screenshots/` (not committed).
