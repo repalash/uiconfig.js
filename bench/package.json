@@ -8,7 +8,8 @@
         "preview": "vite preview",
         "bench": "node run.mjs",
         "profile": "node profile.mjs",
-        "table": "node table.mjs"
+        "table": "node table.mjs",
+        "screenshots": "node screenshots.mjs"
     },
     "dependencies": {
         "@preact/signals-core": "^1.14.5",
@@ -18,6 +19,7 @@
         "solid-js": "^1.9.20",
         "three": "^0.186.1",
         "uiconfig-blueprint": "^0.1.0-dev.20",
+        "uiconfig-panel": "0.0.0",
         "uiconfig-react": "0.0.0",
         "uiconfig-shadcn": "0.0.0",
         "uiconfig-tweakpane": "^2.3.1",

@@ -4,6 +4,7 @@ export const adapters: Record<string, () => Promise<Adapter>> = {
     tweakpane: () => import('./tweakpane').then(m => m.mount),
     blueprint: () => import('./blueprint').then(m => m.mount),
     dom: () => import('./dom').then(m => m.mount),
+    panel: () => import('./panel').then(m => m.mount),
     react: () => import('./react').then(m => m.mount),
     shadcn: () => import('./shadcn').then(m => m.mount),
     // baselines: one shared binding layer (baselines/core.ts), only the drawing differs

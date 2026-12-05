@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>uiconfig-panel vs Tweakpane (clean theme)</title>
+<style>
+html,body{margin:0;font-family:sans-serif}
+body{background:#e9e9ec}
+.shot{display:flex;gap:24px;padding:24px;align-items:flex-start}
+.shot.dark{background:#1b1b1d}
+.col{width:300px}
+.col h2{font:600 11px/1 system-ui,sans-serif;margin:0 0 8px;color:#666;text-transform:uppercase;letter-spacing:.05em}
+.dark .col h2{color:#999}
+/* uiconfig-tweakpane places its pane fixed at the top right: in the column here */
+.col #tweakpaneUiContainer{position:static;width:300px;height:auto;max-height:none;overflow:visible;padding:0}
+</style>
+</head><body>
+<div class="shot light" id="light">
+    <div class="col"><h2>Tweakpane (threepipe clean)</h2><div class="tpTheme-clean" id="tp-light"></div></div>
+    <div class="col"><h2>uiconfig-panel</h2><div id="ucp-light"></div></div>
+</div>
+<div class="shot dark" id="dark">
+    <div class="col"><h2>Tweakpane (threepipe clean-dark)</h2><div class="tpTheme-clean-dark" id="tp-dark"></div></div>
+    <div class="col"><h2>uiconfig-panel</h2><div id="ucp-dark"></div></div>
+</div>
+<script type="module" src="/src/screens/main.ts"></script>
+</body></html>

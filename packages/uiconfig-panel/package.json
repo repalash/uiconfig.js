@@ -1,0 +1,46 @@
+{
+    "name": "uiconfig-panel",
+    "private": true,
+    "version": "0.0.0",
+    "description": "A framework-free panel renderer for uiconfig.js configs, for 3D editors (prototype).",
+    "license": "MIT",
+    "type": "module",
+    "module": "dist/index.mjs",
+    "types": "dist/index.d.ts",
+    "source": "src/index.ts",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs"
+        }
+    },
+    "files": [
+        "dist",
+        "src"
+    ],
+    "scripts": {
+        "build": "rimraf dist ; vite build",
+        "check": "tsc -p tsconfig.json --noEmit",
+        "test": "npm run check && vitest run",
+        "test:watch": "vitest"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/repalash/uiconfig.js.git",
+        "directory": "packages/uiconfig-panel"
+    },
+    "author": "repalash <palash@shaders.app>",
+    "dependencies": {
+        "ts-browser-helpers": ">=0.19.4",
+        "uiconfig.js": "^0.5.2"
+    },
+    "devDependencies": {
+        "happy-dom": "^21.0.4",
+        "three": "^0.186.1",
+        "typescript": "^5.7.2",
+        "vite": "^7.2.6",
+        "vite-plugin-dts": "^4.4.0",
+        "vitest": "^4.1.2"
+    }
+}
