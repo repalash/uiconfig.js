@@ -25,6 +25,9 @@ function hasUndo(res: any): res is AnyFunction | {undo: AnyFunction, redo?: AnyF
     return typeof res === 'function' || isActionObject(res) && typeof res.undo === 'function'
 }
 
+/** The children {@link UiConfigMethods.GetChildren} resolved for a config whose children come (partly) from functions */
+const resolvedChildren = new WeakMap<UiObjectConfig, UiObjectConfig[]>()
+
 export class UiConfigMethods {
     constructor(
         protected _renderer: UiConfigRendererBase
@@ -325,7 +328,19 @@ export class UiConfigMethods {
     }
 
     static GetChildren(config: UiObjectConfig): UiObjectConfig[] {
-        return (getOrCall(config.children, config) ?? []).map(v => getOrCall(v, config)).flat(2).filter(v => v) as UiObjectConfig[]
+        const children = (getOrCall(config.children, config) ?? []).map(v => getOrCall(v, config)).flat(2).filter(v => v) as UiObjectConfig[]
+        // children given by a function: what it gave is what renderers draw, so a deep refresh walks these (it does not
+        // call the functions again: they may be slow, or make new configs that are not drawn)
+        if (typeof config.children === 'function' || config.children?.some(c => typeof c === 'function')) resolvedChildren.set(config, children)
+        return children
+    }
+
+    /**
+     * The children of a config as {@link GetChildren} last resolved them, when some come from a function (what the
+     * renderers drew); undefined when the children are all given directly.
+     */
+    static GetResolvedChildren(config: UiObjectConfig): UiObjectConfig[] | undefined {
+        return resolvedChildren.get(config)
     }
 
     /**
