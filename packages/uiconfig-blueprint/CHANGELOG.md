@@ -1,6 +1,7 @@
 # Changelog for uiconfig-blueprint
 
 ## [Unreleased]
+- Fix (performance): a refresh of a panel with number fields, sliders or vectors was slow: each render of a `NumericInput` called `toLocaleString` about 14 times, and made 2 RegExps, for each character of its value (in Blueprint's `numericInputUtils`, also with no `locale`, which defaults to `en-US`). The package has its own copy of those functions now (`src/components/numericInputUtils.ts`, Apache 2.0 code from Blueprint), which makes the values of a locale once. In the uiconfig-bench panel of 240 controls, refreshing 5 folders each frame went from about 130 ms of script per frame to about 9 ms, and a refresh of the whole panel of 4800 controls from 6.2 s to 0.66 s. The results are the same as Blueprint's (`tests/numericInputUtils.test.ts`).
 
 ## [0.1.0-dev.20] - 2026-11-18
 - Tooltips through the tooltip hook of uiconfig.js 0.5 (`UiConfigRendererBase.Tooltip`, `UiConfigRendererBlueprint.Tooltip` or `renderer.tooltip`): the icon-only buttons of a folder header and the ⋮ button. The default is the native `title`, as before.
