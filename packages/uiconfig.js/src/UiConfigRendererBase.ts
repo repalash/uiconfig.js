@@ -85,6 +85,18 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
         'postFrame': [],
     }
 
+    /**
+     * The entries of {@link _refreshQueue} by uuid (by the config, for one with no uuid), to find a queued config in
+     * constant time: a deep refresh queues every config of a panel, and a search of the list for each one made it
+     * quadratic.
+     */
+    private _refreshQueueIndex: Record<TUiRefreshModes, Map<string | UiObjectConfig, [UiObjectConfig, number, string | undefined]>> = {
+        'preRender': new Map(),
+        'postRender': new Map(),
+        'preFrame': new Map(),
+        'postFrame': new Map(),
+    }
+
     private _lastModeTime: Record<TUiRefreshModes, number> = {
         'preRender': 0,
         'postRender': 0,
@@ -96,6 +108,7 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
         const l = this._refreshQueue[mode]
         // a refresh queued while this runs goes to the new list, and runs at the next run
         this._refreshQueue[mode] = []
+        this._refreshQueueIndex[mode] = new Map()
         const t = now()
         const delta = t - this._lastModeTime[mode]
         this._lastModeTime[mode] = t
@@ -115,18 +128,17 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
 
     private _addToRefreshQueue(mode: TUiRefreshModes, config: UiObjectConfig, delay: number) {
         const uuid = config.uuid
-        const l = this._refreshQueue[mode]
-        // if (uuid) {
-        //     l = l.filter(v=>v[3] !== uuid)
-        // }
-        // console.warn('add to refresh queue:', uuid)
-        const old = l.find(value => value[2] === uuid)
-        if (!old)
-            l.push([config, delay, uuid])
-        else {
+        // one entry per uuid; a config with no uuid is its own key (before, all configs with no uuid shared one entry)
+        const key = uuid ?? config
+        const index = this._refreshQueueIndex[mode]
+        const old = index.get(key)
+        if (!old) {
+            const entry: [UiObjectConfig, number, string | undefined] = [config, delay, uuid]
+            this._refreshQueue[mode].push(entry)
+            index.set(key, entry)
+        } else {
             old[1] = Math.max(old[1], delay) // push delay
         }
-        this._refreshQueue[mode] = l
     }
 
     /** The refresh listener of this renderer on each config that it draws, see {@link addRefreshListener} */
