@@ -3,6 +3,7 @@
 uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators/zod schema etc
 
 ## [Unreleased]
+- Fix: a deep refresh (`config.uiRefresh(true, ...)`) also refreshes children that a function gave (`children: [() => [...]]` or `children: () => [...]`): the ones the renderer drew. `UiConfigMethods.GetChildren` keeps what it resolved for such a config (`UiConfigMethods.GetResolvedChildren(config)`), and the refresh walks those without calling the functions again. Before, they were skipped, so a panel built that way (threepipe's object extensions) kept showing old values after a refresh of its parent.
 - Fix, `uiconfig.js/dom`: a refresh does not read the fields of a hidden config (or of a hidden folder), whose value can be missing then (a field hidden while there is no object to edit); they update when they show. Before, a field shown and then hidden again sent an error to `onError` on each refresh.
 
 ## v0.5.2
