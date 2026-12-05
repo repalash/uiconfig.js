@@ -202,9 +202,34 @@ export class UiConfigRendererTweakpane extends UiConfigRenderer {
                 if (uiConfig.uiRef && uiConfig.uiRef !== ui) return
                 uiConfig.uiRef = undefined
                 uiConfig.uiRefType = undefined
+                this._releaseConfig(uiConfig)
                 this._disposedBlades.add(uiConfig)
                 this.removeRefreshListener(uiConfig)
             })
+        }
+    }
+
+    /**
+     * The `parentOnChange` that a folder of this renderer set on each of its children (in `tpFolderGenerator`), to take
+     * it away again when the blade of the child is disposed, but not one that another renderer set since.
+     */
+    readonly parentOnChanges = new WeakMap<UiObjectConfig, UiObjectConfig['parentOnChange']>()
+
+    /**
+     * Removes what this renderer keeps on a config whose blade was disposed: the folder or tab of the blade
+     * (`__uiParent`), the value proxy (`__proxy`), the monitor flag (`__tpMonitor`), and the `parentOnChange` of its folder.
+     * Each of them holds blades, the renderer or the pane, so a config that the app keeps (as threepipe keeps the
+     * configs of its objects and plugins) kept the whole panel in memory after {@link unmount}. A later render sets them
+     * again.
+     */
+    protected _releaseConfig(config: UiObjectConfig) {
+        delete config.__uiParent
+        delete config.__proxy
+        delete config.__tpMonitor
+        const onChange = this.parentOnChanges.get(config)
+        if (onChange) {
+            if (config.parentOnChange === onChange) config.parentOnChange = undefined
+            this.parentOnChanges.delete(config)
         }
     }
 

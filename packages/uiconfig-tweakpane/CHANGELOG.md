@@ -1,6 +1,7 @@
 # Changelog for uiconfig-tweakpane
 
 ## [Unreleased]
+- Fix (memory): `unmount()` frees the panel. Before, the whole pane (every DOM node and listener) stayed in memory while the app kept its configs, which threepipe does for every object and plugin: when a blade was disposed, its config kept `__uiParent` (the folder blade), `__proxy`, `__tpMonitor` and the `parentOnChange` of its folder, and those hold blades, the renderer and the pane. They are removed now when the blade of the config is disposed (`_releaseConfig`; a `parentOnChange` that another renderer set since stays), and a later render sets them again. The value proxy of a color is a class (`TpColorProxy`) instead of `Object.defineProperty` with closures, because V8 keeps the first accessor defined on an object shape in that shape, which held the renderer of the first color, and so its pane, even after the app dropped the configs. In uiconfig-bench (240 controls): after `unmount`, 6958 DOM nodes and 2744 listeners stayed, and one more panel for each mount and unmount; now 63 nodes (the page) and no listeners.
 - Fix: a control adds its dispose handler to its blade once. Before, each refresh added another, so a control refreshed every frame (a monitor, a live value) gained a listener per frame for as long as its blade lived.
 - Fix: the dispose of a blade that a config no longer shows (it was drawn again as a new blade) leaves the config as it is. Before, it cleared `uiRef` and removed the renderer's refresh listener, so the new blade stopped refreshing.
 

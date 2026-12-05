@@ -44,6 +44,7 @@ export const tpFolderGenerator = (parent: FolderApi, config: UiObjectConfig, plu
     const newChildren = []
     for (const child of childObjects) { // todo check comparison with uiConfig.uuid
         child.parentOnChange = onChildChange
+        plugin.parentOnChanges.set(child, onChildChange)
         UiConfigMethods.SetupPropertyForwarding(child, config)
         plugin.headerButtons.drop(child)
 
