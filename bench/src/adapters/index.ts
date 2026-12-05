@@ -11,4 +11,5 @@ export const adapters: Record<string, () => Promise<Adapter>> = {
     'base-lit': () => import('../baselines/lit').then(m => m.mountLit),
     'base-solid': () => import('../baselines/solid/Panel').then(m => m.mountSolid),
     'base-react': () => import('../baselines/reactStore').then(m => m.mountReactStore),
+    'base-react-bp6': () => import('../baselines/reactBp6').then(m => m.mountReactBp6),
 }

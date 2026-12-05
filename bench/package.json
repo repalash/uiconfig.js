@@ -11,6 +11,7 @@
         "table": "node table.mjs"
     },
     "dependencies": {
+        "@blueprintjs/core-6": "npm:@blueprintjs/core@^6.24.0",
         "@preact/signals-core": "^1.14.5",
         "lit": "^3.3.3",
         "react": "^18.3.1",

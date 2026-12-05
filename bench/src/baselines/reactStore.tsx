@@ -5,7 +5,7 @@ import {createRoot} from 'react-dom/client'
 import type {UiObjectConfig} from 'uiconfig.js'
 import {BaselineRenderer, boundsOf, css, kindOf, optionsOf, sameSnap, Snap, View} from './core'
 
-class Store implements View {
+export class Store implements View {
     snap: {label: string, value: Snap}
     private _subs = new Set<() => void>()
     constructor(public config: UiObjectConfig, private _r: BaselineRenderer) { this.snap = this._read() }
