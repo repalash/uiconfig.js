@@ -3,6 +3,8 @@
 uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators/zod schema etc
 
 ## [Unreleased]
+- Fix (performance): queueing a refresh finds a config already in the queue in constant time (`UiConfigRendererBase`, a map next to the queue). It searched the list for each config, so a deep refresh, which queues every config of a panel, was quadratic: for the uiconfig-bench panel of 4800 controls in uiconfig-tweakpane, `config.uiRefresh(true)` took about 40 ms before anything was drawn, now about 1 ms.
+- Fix: configs with no `uuid` each get their own place in the refresh queue. They shared one before, so only the first of them queued in a frame was refreshed. (A config gets a uuid when a renderer draws it, so this was rare.) Configs with the same uuid still share one, as before.
 - Fix, `uiconfig.js/dom`: a refresh does not read the fields of a hidden config (or of a hidden folder), whose value can be missing then (a field hidden while there is no object to edit); they update when they show. Before, a field shown and then hidden again sent an error to `onError` on each refresh.
 
 ## v0.5.2

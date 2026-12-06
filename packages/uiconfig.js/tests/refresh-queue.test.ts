@@ -78,3 +78,32 @@ describe('refresh queue errors', () => {
         expect(r.refreshed).toEqual([a, bad, c, a])
     })
 })
+
+describe('refresh queue dedupe', () => {
+    test('a config queued many times runs once per run, also in a large deep refresh', () => {
+        const r = new TestRenderer()
+        const configs = Array.from({length: 5000}, (_, i) => config('c' + i))
+        for (let k = 0; k < 3; k++) for (const c of configs) r.addToRefreshQueue('postFrame', c, false, 0)
+        r.refreshQueue('postFrame')
+        expect(r.refreshed).toEqual(configs)
+    })
+
+    test('configs with no uuid each refresh (they shared one entry before)', () => {
+        const r = new TestRenderer()
+        const a: UiObjectConfig = {type: 'number', label: 'a'}, b: UiObjectConfig = {type: 'number', label: 'b'}
+        r.addToRefreshQueue('postFrame', a, false, 0)
+        r.addToRefreshQueue('postFrame', b, false, 0)
+        r.addToRefreshQueue('postFrame', a, false, 0)
+        r.refreshQueue('postFrame')
+        expect(r.refreshed).toEqual([a, b])
+    })
+
+    test('two configs with the same uuid share one entry, as before', () => {
+        const r = new TestRenderer()
+        const a = config('same'), b = config('same')
+        r.addToRefreshQueue('postFrame', a, false, 0)
+        r.addToRefreshQueue('postFrame', b, false, 0)
+        r.refreshQueue('postFrame')
+        expect(r.refreshed).toEqual([a])
+    })
+})
