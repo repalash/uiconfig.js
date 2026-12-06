@@ -1,0 +1,3071 @@
+[
+  {
+    "renderer": "dom",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 8.799999999813735,
+      "tSettled": 57.59999999962747,
+      "inputs": 300,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 1043,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.032355999999999996,
+      "ScriptDuration": 0.00004300000000000007,
+      "LayoutDuration": 0.005513,
+      "RecalcStyleDuration": 0.006553
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 500828,
+      "Nodes": 3924,
+      "JSEventListeners": 460
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000.0999999996275,
+      "avgFrame": 16.667499999996895,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000045,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.13072500000000006,
+      "ScriptDuration": 0.0022500000000000007,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.399999999441,
+      "avgFrame": 16.668333333331006,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 5.049329166666667,
+      "ScriptDuration": 0.45697083333333327,
+      "LayoutDuration": 0.8385333333333335,
+      "RecalcStyleDuration": 0.35296250000000007
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1001,
+      "avgFrame": 16.683333333333334,
+      "p50": 16.699999999999818,
+      "p95": 16.699999999999818,
+      "max": 16.700000000000728
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 9.975999999999999,
+      "ScriptDuration": 1.2227666666666666,
+      "LayoutDuration": 2.8015833333333333,
+      "RecalcStyleDuration": 1.1735166666666668
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 744352,
+      "Nodes": 3924,
+      "JSEventListeners": 460
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 486936,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 511256,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 420652,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "dom",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 27.90000000037253,
+      "tSettled": 126.79999999981374,
+      "inputs": 1500,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 5203,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.112224,
+      "ScriptDuration": 0.00008400000000000009,
+      "LayoutDuration": 0.028784999999999998,
+      "RecalcStyleDuration": 0.023594
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 1720116,
+      "Nodes": 18724,
+      "JSEventListeners": 2300
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1986.8999999994412,
+      "avgFrame": 16.557499999995343,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000068
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.17700000000000007,
+      "ScriptDuration": 0.0030999999999999995,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4001.2999999998137,
+      "avgFrame": 16.67208333333256,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 8.471383333333334,
+      "ScriptDuration": 0.5458041666666666,
+      "LayoutDuration": 0.9118083333333333,
+      "RecalcStyleDuration": 0.3676875
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2208.4000000003725,
+      "avgFrame": 36.806666666672875,
+      "p50": 33.399999999999636,
+      "p95": 50,
+      "max": 50.100000000000364
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 37.03155,
+      "ScriptDuration": 6.2096333333333344,
+      "LayoutDuration": 13.014533333333333,
+      "RecalcStyleDuration": 5.198266666666666
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 1907240,
+      "Nodes": 18724,
+      "JSEventListeners": 2300
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 761772,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 787876,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 423400,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "dom",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 84.40000000037253,
+      "tSettled": 404.20000000018626,
+      "inputs": 6000,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 20803,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.40450600000000003,
+      "ScriptDuration": 0.00001299999999999999,
+      "LayoutDuration": 0.102947,
+      "RecalcStyleDuration": 0.11260899999999999
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 5968704,
+      "Nodes": 74224,
+      "JSEventListeners": 9200
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1993.7999999998137,
+      "avgFrame": 16.61499999999845,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.14031666666666773,
+      "ScriptDuration": 0.0031416666666666663,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 5154.5,
+      "avgFrame": 21.477083333333333,
+      "p50": 16.699999999999818,
+      "p95": 33.40000000000009,
+      "max": 50.100000000000364
+    },
+    "update5PerFrame": {
+      "TaskDuration": 21.435074999999998,
+      "ScriptDuration": 1.1483625,
+      "LayoutDuration": 1.416075,
+      "RecalcStyleDuration": 0.41507499999999997
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 5255.299999999814,
+      "avgFrame": 175.17666666666045,
+      "p50": 183.29999999999927,
+      "p95": 216.59999999999854,
+      "max": 216.6999999999989
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 178.48766666666668,
+      "ScriptDuration": 29.002533333333336,
+      "LayoutDuration": 60.20166666666667,
+      "RecalcStyleDuration": 25.949666666666666
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 6104428,
+      "Nodes": 74224,
+      "JSEventListeners": 9200
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1775496,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1817520,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 434408,
+      "Nodes": 220,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "panel",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 10.100000000558794,
+      "tSettled": 61,
+      "inputs": 320,
+      "selects": 20,
+      "buttons": 41,
+      "nodes": 1386,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.04482799999999999,
+      "ScriptDuration": 0.00008200000000000004,
+      "LayoutDuration": 0.013448,
+      "RecalcStyleDuration": 0.00411
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 733600,
+      "Nodes": 3610,
+      "JSEventListeners": 941
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000,
+      "avgFrame": 16.666666666666668,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000045,
+      "max": 16.799999999999955
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.13740000000000002,
+      "ScriptDuration": 0.002874999999999998,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.7000000001863,
+      "avgFrame": 16.66958333333411,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 5.690829166666666,
+      "ScriptDuration": 0.5462416666666666,
+      "LayoutDuration": 0.8467,
+      "RecalcStyleDuration": 0.564375
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1000.8000000007451,
+      "avgFrame": 16.680000000012416,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 11.164366666666666,
+      "ScriptDuration": 1.6504,
+      "LayoutDuration": 2.7965166666666668,
+      "RecalcStyleDuration": 1.8611166666666665
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 957128,
+      "Nodes": 3610,
+      "JSEventListeners": 941
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 541248,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 563368,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 466428,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "panel",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 49.59999999962747,
+      "tSettled": 159.09999999962747,
+      "inputs": 1600,
+      "selects": 100,
+      "buttons": 201,
+      "nodes": 6906,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.134325,
+      "ScriptDuration": 0.0000939999999999999,
+      "LayoutDuration": 0.024891,
+      "RecalcStyleDuration": 0.02622
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 2441200,
+      "Nodes": 18010,
+      "JSEventListeners": 4701
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.7999999998137,
+      "avgFrame": 16.664999999998447,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955,
+      "max": 16.80000000000001
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.16893333333333344,
+      "ScriptDuration": 0.003266666666666668,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.800000000745,
+      "avgFrame": 16.670000000003103,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 8.0830625,
+      "ScriptDuration": 0.5282708333333334,
+      "LayoutDuration": 0.8583583333333333,
+      "RecalcStyleDuration": 0.5279291666666667
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2167.399999999441,
+      "avgFrame": 36.12333333332402,
+      "p50": 33.30000000000018,
+      "p95": 50,
+      "max": 50.100000000000364
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 36.279583333333335,
+      "ScriptDuration": 6.9500166666666665,
+      "LayoutDuration": 12.2811,
+      "RecalcStyleDuration": 6.821333333333333
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 2657540,
+      "Nodes": 18010,
+      "JSEventListeners": 4701
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 819180,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 844204,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 475240,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "panel",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 109.3999999994412,
+      "tSettled": 481.8999999994412,
+      "inputs": 6400,
+      "selects": 400,
+      "buttons": 801,
+      "nodes": 27606,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.49680699999999994,
+      "ScriptDuration": 0.000017000000000000088,
+      "LayoutDuration": 0.167484,
+      "RecalcStyleDuration": 0.091447
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 8729040,
+      "Nodes": 72010,
+      "JSEventListeners": 18801
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1992.4000000003725,
+      "avgFrame": 16.603333333336437,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.15579999999999852,
+      "ScriptDuration": 0.0030833333333333307,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4700,
+      "avgFrame": 19.583333333333332,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "max": 33.400000000000546
+    },
+    "update5PerFrame": {
+      "TaskDuration": 19.5390375,
+      "ScriptDuration": 0.5006666666666667,
+      "LayoutDuration": 1.3473125,
+      "RecalcStyleDuration": 0.5109458333333333
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 5006.5,
+      "avgFrame": 166.88333333333333,
+      "p50": 166.60000000000036,
+      "p95": 233.39999999999964,
+      "max": 250
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 170.8631,
+      "ScriptDuration": 31.724,
+      "LayoutDuration": 61.288500000000006,
+      "RecalcStyleDuration": 32.99463333333333
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 8929840,
+      "Nodes": 72010,
+      "JSEventListeners": 18801
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1831832,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1868032,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 486380,
+      "Nodes": 2,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-signals",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 7.7000000001862645,
+      "tSettled": 59.09999999962747,
+      "inputs": 260,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 1204,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.029009000000000004,
+      "ScriptDuration": 0.00003000000000000008,
+      "LayoutDuration": 0.004499,
+      "RecalcStyleDuration": 0.005347
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 488556,
+      "Nodes": 3794,
+      "JSEventListeners": 420
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1987.7999999998137,
+      "avgFrame": 16.56499999999845,
+      "p50": 16.699999999999932,
+      "p95": 16.799999999999955,
+      "max": 16.80000000000001
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.16086666666666669,
+      "ScriptDuration": 0.003316666666666666,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.399999999441,
+      "avgFrame": 16.668333333331006,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 4.739591666666667,
+      "ScriptDuration": 0.3299583333333333,
+      "LayoutDuration": 0.6685833333333332,
+      "RecalcStyleDuration": 0.12145
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1000.7000000001863,
+      "avgFrame": 16.678333333336436,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 7.739733333333332,
+      "ScriptDuration": 0.77635,
+      "LayoutDuration": 2.0257333333333336,
+      "RecalcStyleDuration": 0.2662833333333333
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 763240,
+      "Nodes": 3794,
+      "JSEventListeners": 420
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 472664,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 494852,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 398988,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-signals",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 26.90000000037253,
+      "tSettled": 111,
+      "inputs": 1300,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 6004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.09374,
+      "ScriptDuration": 0.00007499999999999998,
+      "LayoutDuration": 0.017632000000000002,
+      "RecalcStyleDuration": 0.020421
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 1750300,
+      "Nodes": 18914,
+      "JSEventListeners": 2100
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1986.7000000001863,
+      "avgFrame": 16.555833333334885,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.1501166666666667,
+      "ScriptDuration": 0.016116666666666668,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4051.300000000745,
+      "avgFrame": 16.88041666666977,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 33.399999999999636
+    },
+    "update5PerFrame": {
+      "TaskDuration": 8.224987500000001,
+      "ScriptDuration": 0.3632708333333333,
+      "LayoutDuration": 0.9151874999999999,
+      "RecalcStyleDuration": 0.1401125
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2029.2999999998137,
+      "avgFrame": 33.82166666666356,
+      "p50": 33.30000000000018,
+      "p95": 50,
+      "max": 50.099999999999454
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 33.93008333333333,
+      "ScriptDuration": 5.081166666666666,
+      "LayoutDuration": 12.4763,
+      "RecalcStyleDuration": 1.8540166666666666
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 1986032,
+      "Nodes": 18914,
+      "JSEventListeners": 2100
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 756752,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 769676,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 403064,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-signals",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 90.80000000074506,
+      "tSettled": 404.70000000018626,
+      "inputs": 5200,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 24004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.414849,
+      "ScriptDuration": 0.00007400000000000028,
+      "LayoutDuration": 0.09626499999999999,
+      "RecalcStyleDuration": 0.13425499999999999
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 6273512,
+      "Nodes": 75614,
+      "JSEventListeners": 8400
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1993.7000000001863,
+      "avgFrame": 16.61416666666822,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.284,
+      "ScriptDuration": 0.0039250000000000005,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 5409.600000000559,
+      "avgFrame": 22.54000000000233,
+      "p50": 16.699999999999818,
+      "p95": 33.400000000000546,
+      "max": 66.59999999999945
+    },
+    "update5PerFrame": {
+      "TaskDuration": 22.5211875,
+      "ScriptDuration": 0.3888125,
+      "LayoutDuration": 1.4810416666666668,
+      "RecalcStyleDuration": 0.17985833333333337
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 3608.4000000003725,
+      "avgFrame": 120.28000000001242,
+      "p50": 116.70000000000073,
+      "p95": 150,
+      "max": 166.59999999999854
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 122.65976666666667,
+      "ScriptDuration": 19.802266666666664,
+      "LayoutDuration": 46.01596666666667,
+      "RecalcStyleDuration": 7.637033333333334
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 6473148,
+      "Nodes": 75614,
+      "JSEventListeners": 8400
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1756308,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1789488,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 406928,
+      "Nodes": 0,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-lit",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 2.900000000372529,
+      "tSettled": 54.40000000037253,
+      "inputs": 260,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 1464,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.037110000000000004,
+      "ScriptDuration": 0.003436,
+      "LayoutDuration": 0.0044870000000000005,
+      "RecalcStyleDuration": 0.006079
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 863280,
+      "Nodes": 6440,
+      "JSEventListeners": 420
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1987.3999999994412,
+      "avgFrame": 16.56166666666201,
+      "p50": 16.699999999999932,
+      "p95": 16.799999999999955,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.12832500000000008,
+      "ScriptDuration": 0.0023083333333333363,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.100000000559,
+      "avgFrame": 16.66708333333566,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 4.773908333333334,
+      "ScriptDuration": 0.0981875,
+      "LayoutDuration": 0.6510083333333334,
+      "RecalcStyleDuration": 0.11628333333333332
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1001.1000000005588,
+      "avgFrame": 16.685000000009314,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 8.614216666666666,
+      "ScriptDuration": 0.1814333333333333,
+      "LayoutDuration": 2.0251333333333337,
+      "RecalcStyleDuration": 0.37421666666666664
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 1160336,
+      "Nodes": 6440,
+      "JSEventListeners": 420
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 548424,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 567012,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 471104,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-lit",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 4.2999999998137355,
+      "tSettled": 150.20000000018626,
+      "inputs": 1300,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 7304,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.134112,
+      "ScriptDuration": 0.011098,
+      "LayoutDuration": 0.017938000000000003,
+      "RecalcStyleDuration": 0.03377
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 3160112,
+      "Nodes": 31880,
+      "JSEventListeners": 2100
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1991.7999999998137,
+      "avgFrame": 16.59833333333178,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000068
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.11779999999999985,
+      "ScriptDuration": 0.0022000000000000027,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4001.7000000001863,
+      "avgFrame": 16.673750000000776,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 9.94035,
+      "ScriptDuration": 0.11671666666666666,
+      "LayoutDuration": 1.0078583333333333,
+      "RecalcStyleDuration": 0.16491249999999996
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2622.9000000003725,
+      "avgFrame": 43.71500000000621,
+      "p50": 50,
+      "p95": 50.100000000000364,
+      "max": 66.59999999999854
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 44.01098333333333,
+      "ScriptDuration": 1.0839666666666667,
+      "LayoutDuration": 15.6326,
+      "RecalcStyleDuration": 2.5773
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 3463428,
+      "Nodes": 31880,
+      "JSEventListeners": 2100
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 834936,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 847720,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 480920,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-lit",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 19.700000000186265,
+      "tSettled": 1025.1000000005588,
+      "inputs": 5200,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 29204,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 1.079604,
+      "ScriptDuration": 0.076754,
+      "LayoutDuration": 0.170409,
+      "RecalcStyleDuration": 0.248117
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 11546204,
+      "Nodes": 127280,
+      "JSEventListeners": 8400
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1993.4000000003725,
+      "avgFrame": 16.61166666666977,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.16978333333333243,
+      "ScriptDuration": 0.003933333333333335,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4745.0999999996275,
+      "avgFrame": 19.77124999999845,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "max": 33.400000000000546
+    },
+    "update5PerFrame": {
+      "TaskDuration": 19.704416666666667,
+      "ScriptDuration": 0.1261208333333333,
+      "LayoutDuration": 1.5625541666666662,
+      "RecalcStyleDuration": 0.16461666666666674
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 4283.300000000745,
+      "avgFrame": 142.7766666666915,
+      "p50": 149.89999999999964,
+      "p95": 200,
+      "max": 200
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 146.53959999999998,
+      "ScriptDuration": 2.8412333333333333,
+      "LayoutDuration": 51.8985,
+      "RecalcStyleDuration": 11.280533333333333
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 11810896,
+      "Nodes": 127280,
+      "JSEventListeners": 8400
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1832560,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1872284,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 489648,
+      "Nodes": 62,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-solid",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 26.299999999813735,
+      "tSettled": 72.90000000037253,
+      "inputs": 260,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 1204,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.057770999999999996,
+      "ScriptDuration": 0.00004300000000000007,
+      "LayoutDuration": 0.007035,
+      "RecalcStyleDuration": 0.007964
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 2136072,
+      "Nodes": 4724,
+      "JSEventListeners": 280
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.7999999998137,
+      "avgFrame": 16.664999999998447,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.13426666666666656,
+      "ScriptDuration": 0.0028833333333333332,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.899999999441,
+      "avgFrame": 16.670416666664337,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 6.785991666666666,
+      "ScriptDuration": 0.7902458333333333,
+      "LayoutDuration": 0.8439458333333333,
+      "RecalcStyleDuration": 0.39721666666666666
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1018.5,
+      "avgFrame": 16.975,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 33.29999999999927
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 13.297316666666665,
+      "ScriptDuration": 2.2828166666666667,
+      "LayoutDuration": 2.5258833333333333,
+      "RecalcStyleDuration": 1.1854
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 2461872,
+      "Nodes": 4724,
+      "JSEventListeners": 280
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 598804,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 617196,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 520636,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-solid",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 49.90000000037253,
+      "tSettled": 137.6000000005588,
+      "inputs": 1300,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 6004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.122846,
+      "ScriptDuration": 0.00007799999999999994,
+      "LayoutDuration": 0.017726,
+      "RecalcStyleDuration": 0.019476
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 9550040,
+      "Nodes": 23364,
+      "JSEventListeners": 1400
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1997.5,
+      "avgFrame": 16.645833333333332,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955,
+      "max": 16.799999999999955
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.16950833333333332,
+      "ScriptDuration": 0.003558333333333332,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4002.100000000559,
+      "avgFrame": 16.675416666668994,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 11.0426125,
+      "ScriptDuration": 0.8200083333333332,
+      "LayoutDuration": 1.0892958333333336,
+      "RecalcStyleDuration": 0.4730666666666667
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 3285.2999999998137,
+      "avgFrame": 54.7549999999969,
+      "p50": 50,
+      "p95": 83.30000000000018,
+      "max": 83.40000000000055
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 54.76349999999999,
+      "ScriptDuration": 13.2692,
+      "LayoutDuration": 14.029833333333332,
+      "RecalcStyleDuration": 7.1682500000000005
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 9847136,
+      "Nodes": 23364,
+      "JSEventListeners": 1400
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 876920,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 900164,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 532628,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-solid",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 177.29999999981374,
+      "tSettled": 474.1000000005588,
+      "inputs": 5200,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 24004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.49124,
+      "ScriptDuration": 0.00011099999999999999,
+      "LayoutDuration": 0.08905199999999999,
+      "RecalcStyleDuration": 0.09941900000000001
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 37233300,
+      "Nodes": 93264,
+      "JSEventListeners": 5600
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1998.9000000003725,
+      "avgFrame": 16.657500000003104,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.20172499999999888,
+      "ScriptDuration": 0.0042583333333333345,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 5845.0999999996275,
+      "avgFrame": 24.35458333333178,
+      "p50": 16.700000000000728,
+      "p95": 33.400000000000546,
+      "max": 50.100000000000364
+    },
+    "update5PerFrame": {
+      "TaskDuration": 24.343624999999996,
+      "ScriptDuration": 0.8879249999999999,
+      "LayoutDuration": 1.4940666666666667,
+      "RecalcStyleDuration": 0.47548333333333326
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 6130.800000000745,
+      "avgFrame": 204.36000000002483,
+      "p50": 200.09999999999854,
+      "p95": 266.7000000000007,
+      "max": 283.2999999999993
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 207.7254333333333,
+      "ScriptDuration": 53.84843333333333,
+      "LayoutDuration": 53.113033333333334,
+      "RecalcStyleDuration": 26.015100000000004
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 37490976,
+      "Nodes": 93264,
+      "JSEventListeners": 5600
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1876976,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1918244,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 536392,
+      "Nodes": 50,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 1.7000000001862645,
+      "tSettled": 85.79999999981374,
+      "inputs": 260,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 1204,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.058678999999999995,
+      "ScriptDuration": 0.026842,
+      "LayoutDuration": 0.006848,
+      "RecalcStyleDuration": 0.007710000000000001
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 1370636,
+      "Nodes": 3794,
+      "JSEventListeners": 453
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.9000000003725,
+      "avgFrame": 16.665833333336437,
+      "p50": 16.69999999999999,
+      "p95": 16.700000000000045,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.17744999999999983,
+      "ScriptDuration": 0.004016666666666636,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4000.5,
+      "avgFrame": 16.66875,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 6.0766583333333335,
+      "ScriptDuration": 0.842525,
+      "LayoutDuration": 0.8359333333333333,
+      "RecalcStyleDuration": 0.14844999999999997
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1002.9000000003725,
+      "avgFrame": 16.71500000000621,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 9.325233333333335,
+      "ScriptDuration": 1.9229999999999996,
+      "LayoutDuration": 2.1486833333333335,
+      "RecalcStyleDuration": 0.29955000000000004
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 2252064,
+      "Nodes": 3794,
+      "JSEventListeners": 453
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1062224,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1000284,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 907468,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 1.300000000745058,
+      "tSettled": 132.5,
+      "inputs": 1300,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 6004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.11593499999999998,
+      "ScriptDuration": 0.047661,
+      "LayoutDuration": 0.017137,
+      "RecalcStyleDuration": 0.019207000000000002
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 4727180,
+      "Nodes": 18914,
+      "JSEventListeners": 1733
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1988.7000000001863,
+      "avgFrame": 16.57250000000155,
+      "p50": 16.699999999999932,
+      "p95": 16.799999999999955,
+      "max": 16.80000000000001
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.15926666666666658,
+      "ScriptDuration": 0.003291666666666663,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4051.2999999998137,
+      "avgFrame": 16.88041666666589,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 66.69999999999982
+    },
+    "update5PerFrame": {
+      "TaskDuration": 11.236404166666667,
+      "ScriptDuration": 0.9975375,
+      "LayoutDuration": 1.1200083333333333,
+      "RecalcStyleDuration": 0.19748749999999995
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2174.2000000001863,
+      "avgFrame": 36.23666666666977,
+      "p50": 33.399999999999636,
+      "p95": 66.69999999999891,
+      "max": 66.69999999999982
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 36.65386666666667,
+      "ScriptDuration": 10.473533333333332,
+      "LayoutDuration": 11.490116666666669,
+      "RecalcStyleDuration": 1.5207166666666667
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 6813212,
+      "Nodes": 18914,
+      "JSEventListeners": 1733
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1354144,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1274584,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 920588,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 2.2000000001862645,
+      "tSettled": 480,
+      "inputs": 5200,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 24004,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.49857,
+      "ScriptDuration": 0.16428299999999998,
+      "LayoutDuration": 0.09685600000000001,
+      "RecalcStyleDuration": 0.10079700000000001
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 17128324,
+      "Nodes": 75614,
+      "JSEventListeners": 6533
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1987.6000000005588,
+      "avgFrame": 16.56333333333799,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.18520000000000017,
+      "ScriptDuration": 0.004000000000000069,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4777.800000000745,
+      "avgFrame": 19.907500000003104,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "max": 33.400000000000546
+    },
+    "update5PerFrame": {
+      "TaskDuration": 19.6837875,
+      "ScriptDuration": 0.8280291666666667,
+      "LayoutDuration": 1.4343583333333332,
+      "RecalcStyleDuration": 0.15351249999999997
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 4459.299999999814,
+      "avgFrame": 148.64333333332712,
+      "p50": 150,
+      "p95": 200,
+      "max": 200.10000000000036
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 151.2795,
+      "ScriptDuration": 44.9662,
+      "LayoutDuration": 46.063500000000005,
+      "RecalcStyleDuration": 8.419899999999998
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 23710404,
+      "Nodes": 75614,
+      "JSEventListeners": 6533
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2361800,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2298596,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 933308,
+      "Nodes": 0,
+      "JSEventListeners": 1
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react-bp6",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 8,
+      "tSettled": 183.6000000005588,
+      "inputs": 220,
+      "selects": 20,
+      "buttons": 60,
+      "nodes": 2614,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.170257,
+      "ScriptDuration": 0.12210999999999998,
+      "LayoutDuration": 0.011139,
+      "RecalcStyleDuration": 0.012039
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 2847908,
+      "Nodes": 4720,
+      "JSEventListeners": 413
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000,
+      "avgFrame": 16.666666666666668,
+      "p50": 16.69999999999999,
+      "p95": 16.799999999999955,
+      "max": 16.80000000000001
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.13081666666666683,
+      "ScriptDuration": 0.002291666666666877,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 113,
+      "total": 8089.300000000745,
+      "avgFrame": 71.58672566372341,
+      "p50": 66.69999999999982,
+      "p95": 83.40000000000146,
+      "max": 116.69999999999982
+    },
+    "update5PerFrame": {
+      "TaskDuration": 71.45522123893805,
+      "ScriptDuration": 64.30451327433629,
+      "LayoutDuration": 0.885486725663717,
+      "RecalcStyleDuration": 0.29259292035398227
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 8632.199999999255,
+      "avgFrame": 287.73999999997517,
+      "p50": 283.2000000000007,
+      "p95": 383.40000000000146,
+      "max": 400
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 287.42749999999995,
+      "ScriptDuration": 273.8250666666666,
+      "LayoutDuration": 3.022466666666667,
+      "RecalcStyleDuration": 0.8316000000000001
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 4018488,
+      "Nodes": 4720,
+      "JSEventListeners": 413
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 755220,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 836756,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 836576,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react-bp6",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 8.700000000186265,
+      "tSettled": 698.4000000003725,
+      "inputs": 1100,
+      "selects": 100,
+      "buttons": 300,
+      "nodes": 13014,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.6766019999999999,
+      "ScriptDuration": 0.551064,
+      "LayoutDuration": 0.039689,
+      "RecalcStyleDuration": 0.039016
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 13547040,
+      "Nodes": 23520,
+      "JSEventListeners": 1533
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1996.9000000003725,
+      "avgFrame": 16.640833333336438,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.18767500000000012,
+      "ScriptDuration": 0.002974999999999506,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 113,
+      "total": 8132.9000000003725,
+      "avgFrame": 71.9725663716847,
+      "p50": 66.70000000000073,
+      "p95": 83.40000000000009,
+      "max": 116.60000000000036
+    },
+    "update5PerFrame": {
+      "TaskDuration": 71.83249557522124,
+      "ScriptDuration": 63.13524778761062,
+      "LayoutDuration": 1.0019469026548673,
+      "RecalcStyleDuration": 0.3124601769911504
+    },
+    "updateAllRoot": {
+      "frames": 7,
+      "total": 10792.899999999441,
+      "avgFrame": 1541.8428571427773,
+      "p50": 1366.7000000000007,
+      "p95": 2166.5999999999985,
+      "max": 2166.5999999999985
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 1542.187,
+      "ScriptDuration": 1499.111,
+      "LayoutDuration": 15.677714285714284,
+      "RecalcStyleDuration": 4.605142857142858
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 16275028,
+      "Nodes": 23520,
+      "JSEventListeners": 1533
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1051152,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1202812,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1174700,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react-bp6",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 11,
+      "tSettled": 2595.7999999998137,
+      "inputs": 4400,
+      "selects": 400,
+      "buttons": 1200,
+      "nodes": 52014,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 2.62709,
+      "ScriptDuration": 2.058338,
+      "LayoutDuration": 0.19502,
+      "RecalcStyleDuration": 0.146902
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 52760332,
+      "Nodes": 94020,
+      "JSEventListeners": 5733
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1987.7999999998137,
+      "avgFrame": 16.56499999999845,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.23689999999999914,
+      "ScriptDuration": 0.003224999999999293,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 88,
+      "total": 8126.700000000186,
+      "avgFrame": 92.34886363636575,
+      "p50": 83.39999999999964,
+      "p95": 133.30000000000018,
+      "max": 133.40000000000146
+    },
+    "update5PerFrame": {
+      "TaskDuration": 92.27354545454546,
+      "ScriptDuration": 74.32737500000002,
+      "LayoutDuration": 1.9505568181818183,
+      "RecalcStyleDuration": 0.40330681818181807
+    },
+    "updateAllRoot": {
+      "frames": 3,
+      "total": 13739,
+      "avgFrame": 4579.666666666667,
+      "p50": 3049.7999999999993,
+      "p95": 5583.200000000001,
+      "max": 5583.200000000001
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 4596.531666666667,
+      "ScriptDuration": 4445.820000000001,
+      "LayoutDuration": 68.25666666666667,
+      "RecalcStyleDuration": 16.45866666666667
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 62244740,
+      "Nodes": 94020,
+      "JSEventListeners": 5733
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2101856,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2274376,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 2257964,
+      "Nodes": 6,
+      "JSEventListeners": 132
+    },
+    "errors": []
+  },
+  {
+    "renderer": "react",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 1.400000000372529,
+      "tSettled": 68.79999999981374,
+      "inputs": 220,
+      "selects": 20,
+      "buttons": 20,
+      "nodes": 986,
+      "unknown": 40
+    },
+    "mountCost": {
+      "TaskDuration": 0.051562000000000004,
+      "ScriptDuration": 0.030473,
+      "LayoutDuration": 0.007338,
+      "RecalcStyleDuration": 0.003920000000000001
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 2119364,
+      "Nodes": 3088,
+      "JSEventListeners": 414
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.9000000003725,
+      "avgFrame": 16.665833333336437,
+      "p50": 16.69999999999999,
+      "p95": 16.80000000000001,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.1631333333333333,
+      "ScriptDuration": 0.04731666666666663,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4002.2000000001863,
+      "avgFrame": 16.675833333334108,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999272,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 5.168504166666667,
+      "ScriptDuration": 1.6084250000000002,
+      "LayoutDuration": 0.6931416666666668,
+      "RecalcStyleDuration": 0.3497833333333334
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1002.1000000005588,
+      "avgFrame": 16.70166666667598,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 11.259549999999996,
+      "ScriptDuration": 4.4773,
+      "LayoutDuration": 2.1115166666666667,
+      "RecalcStyleDuration": 0.8856666666666668
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 2785052,
+      "Nodes": 3088,
+      "JSEventListeners": 414
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1353788,
+      "Nodes": 0,
+      "JSEventListeners": 2
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1417288,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1278920,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "errors": []
+  },
+  {
+    "renderer": "react",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 1.5,
+      "tSettled": 194.09999999962747,
+      "inputs": 1100,
+      "selects": 100,
+      "buttons": 100,
+      "nodes": 4906,
+      "unknown": 200
+    },
+    "mountCost": {
+      "TaskDuration": 0.19936700000000002,
+      "ScriptDuration": 0.11327899999999999,
+      "LayoutDuration": 0.02791,
+      "RecalcStyleDuration": 0.017421
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 7179332,
+      "Nodes": 15408,
+      "JSEventListeners": 1534
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2002.0999999996275,
+      "avgFrame": 16.68416666666356,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273,
+      "max": 16.799999999999955
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.23735000000000006,
+      "ScriptDuration": 0.05666666666666655,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4004.399999999441,
+      "avgFrame": 16.68499999999767,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 8.412004166666666,
+      "ScriptDuration": 1.917629166666667,
+      "LayoutDuration": 0.9205791666666666,
+      "RecalcStyleDuration": 0.43470833333333336
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 3057.9000000003725,
+      "avgFrame": 50.96500000000621,
+      "p50": 50,
+      "p95": 83.30000000000018,
+      "max": 100
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 50.849183333333336,
+      "ScriptDuration": 24.35466666666667,
+      "LayoutDuration": 10.765466666666667,
+      "RecalcStyleDuration": 4.704766666666667
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 7962672,
+      "Nodes": 15408,
+      "JSEventListeners": 1534
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1692324,
+      "Nodes": 0,
+      "JSEventListeners": 2
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1762992,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1306064,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "errors": []
+  },
+  {
+    "renderer": "react",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 2.300000000745058,
+      "tSettled": 688.2000000001863,
+      "inputs": 4400,
+      "selects": 400,
+      "buttons": 400,
+      "nodes": 19606,
+      "unknown": 800
+    },
+    "mountCost": {
+      "TaskDuration": 0.715727,
+      "ScriptDuration": 0.390778,
+      "LayoutDuration": 0.127919,
+      "RecalcStyleDuration": 0.079135
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 25757708,
+      "Nodes": 61608,
+      "JSEventListeners": 5734
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000.0999999996275,
+      "avgFrame": 16.667499999996895,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.20922499999999994,
+      "ScriptDuration": 0.05581666666666698,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4394.600000000559,
+      "avgFrame": 18.310833333335662,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "max": 33.400000000000546
+    },
+    "update5PerFrame": {
+      "TaskDuration": 18.2113,
+      "ScriptDuration": 1.9439166666666667,
+      "LayoutDuration": 1.3482750000000001,
+      "RecalcStyleDuration": 0.4365041666666667
+    },
+    "updateAllRoot": {
+      "frames": 30,
+      "total": 5085.399999999441,
+      "avgFrame": 169.5133333333147,
+      "p50": 216.60000000000036,
+      "p95": 300,
+      "max": 333.39999999999964
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 169.31666666666663,
+      "ScriptDuration": 82.33176666666668,
+      "LayoutDuration": 33.881233333333334,
+      "RecalcStyleDuration": 16.555600000000002
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 27008780,
+      "Nodes": 61608,
+      "JSEventListeners": 5734
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2859380,
+      "Nodes": 0,
+      "JSEventListeners": 2
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2938664,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1283560,
+      "Nodes": 0,
+      "JSEventListeners": 7
+    },
+    "errors": []
+  },
+  {
+    "renderer": "shadcn",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 2.199999999254942,
+      "tSettled": 191.59999999962747,
+      "inputs": 160,
+      "selects": 20,
+      "buttons": 81,
+      "nodes": 1411,
+      "unknown": 40
+    },
+    "mountCost": {
+      "TaskDuration": 0.194625,
+      "ScriptDuration": 0.141547,
+      "LayoutDuration": 0.010679,
+      "RecalcStyleDuration": 0.014402
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 7799212,
+      "Nodes": 3235,
+      "JSEventListeners": 6027
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.7000000001863,
+      "avgFrame": 16.66416666666822,
+      "p50": 16.699999999999932,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.22354999999999967,
+      "ScriptDuration": 0.06074166666666658,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4023.0999999996275,
+      "avgFrame": 16.762916666665113,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 33.29999999999973
+    },
+    "update5PerFrame": {
+      "TaskDuration": 12.4946,
+      "ScriptDuration": 7.0378375,
+      "LayoutDuration": 1.1186333333333331,
+      "RecalcStyleDuration": 0.9197208333333332
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2524.7000000001863,
+      "avgFrame": 42.07833333333644,
+      "p50": 33.399999999999636,
+      "p95": 66.69999999999982,
+      "max": 83.40000000000055
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 42.15936666666667,
+      "ScriptDuration": 29.19905,
+      "LayoutDuration": 4.007950000000001,
+      "RecalcStyleDuration": 3.167633333333333
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 9004336,
+      "Nodes": 3235,
+      "JSEventListeners": 6027
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2575836,
+      "Nodes": 3,
+      "JSEventListeners": 263
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2606184,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 2450144,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "errors": []
+  },
+  {
+    "renderer": "shadcn",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 2.2999999998137355,
+      "tSettled": 716.1999999992549,
+      "inputs": 800,
+      "selects": 100,
+      "buttons": 401,
+      "nodes": 7011,
+      "unknown": 200
+    },
+    "mountCost": {
+      "TaskDuration": 0.722797,
+      "ScriptDuration": 0.576772,
+      "LayoutDuration": 0.041186,
+      "RecalcStyleDuration": 0.060332000000000004
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 31255600,
+      "Nodes": 16115,
+      "JSEventListeners": 29067
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.8999999994412,
+      "avgFrame": 16.665833333328678,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.243625000000001,
+      "ScriptDuration": 0.05281666666666721,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4638.9000000003725,
+      "avgFrame": 19.328750000001552,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "max": 50
+    },
+    "update5PerFrame": {
+      "TaskDuration": 19.247245833333334,
+      "ScriptDuration": 8.104541666666666,
+      "LayoutDuration": 1.5179166666666666,
+      "RecalcStyleDuration": 1.0272583333333334
+    },
+    "updateAllRoot": {
+      "frames": 43,
+      "total": 8192.900000000373,
+      "avgFrame": 190.53255813954354,
+      "p50": 183.29999999999927,
+      "p95": 250,
+      "max": 350
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 190.77593023255818,
+      "ScriptDuration": 140.76081395348837,
+      "LayoutDuration": 18.07853488372093,
+      "RecalcStyleDuration": 13.272372093023252
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 32757540,
+      "Nodes": 16115,
+      "JSEventListeners": 29067
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2941436,
+      "Nodes": 3,
+      "JSEventListeners": 263
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2971064,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 2341060,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "errors": []
+  },
+  {
+    "renderer": "shadcn",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 2.2000000001862645,
+      "tSettled": 2458.4000000003725,
+      "inputs": 3200,
+      "selects": 400,
+      "buttons": 1601,
+      "nodes": 28011,
+      "unknown": 800
+    },
+    "mountCost": {
+      "TaskDuration": 2.479895,
+      "ScriptDuration": 1.8277780000000001,
+      "LayoutDuration": 0.20299499999999998,
+      "RecalcStyleDuration": 0.30215899999999996
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 118404592,
+      "Nodes": 64415,
+      "JSEventListeners": 115467
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000.2000000001863,
+      "avgFrame": 16.668333333334886,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.49551666666666955,
+      "ScriptDuration": 0.06733333333333406,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 185,
+      "total": 8054.200000000186,
+      "avgFrame": 43.53621621621722,
+      "p50": 49.899999999999636,
+      "p95": 66.69999999999982,
+      "max": 99.89999999999964
+    },
+    "update5PerFrame": {
+      "TaskDuration": 43.45895135135135,
+      "ScriptDuration": 8.973616216216216,
+      "LayoutDuration": 3.00185945945946,
+      "RecalcStyleDuration": 1.1223513513513514
+    },
+    "updateAllRoot": {
+      "frames": 11,
+      "total": 8992.199999999255,
+      "avgFrame": 817.4727272726595,
+      "p50": 866.6000000000022,
+      "p95": 1083.2000000000007,
+      "max": 1083.2000000000007
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 819.876909090909,
+      "ScriptDuration": 611.3804545454545,
+      "LayoutDuration": 73.81236363636364,
+      "RecalcStyleDuration": 52.882
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 121195228,
+      "Nodes": 64415,
+      "JSEventListeners": 115467
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 4135908,
+      "Nodes": 3,
+      "JSEventListeners": 263
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 4246560,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 2479240,
+      "Nodes": 13,
+      "JSEventListeners": 268
+    },
+    "errors": []
+  },
+  {
+    "renderer": "tweakpane",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 81.19999999925494,
+      "tSettled": 131.5,
+      "inputs": 340,
+      "selects": 40,
+      "buttons": 62,
+      "nodes": 4173,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.12002099999999999,
+      "ScriptDuration": 0.00036800000000000027,
+      "LayoutDuration": 0.00782,
+      "RecalcStyleDuration": 0.010816000000000001
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 3484628,
+      "Nodes": 7459,
+      "JSEventListeners": 2744
+    },
+    "idle": {
+      "frames": 120,
+      "total": 2000.2000000001863,
+      "avgFrame": 16.668333333334886,
+      "p50": 16.700000000000045,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.3131,
+      "ScriptDuration": 0.14685833333333334,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4003.9000000003725,
+      "avgFrame": 16.68291666666822,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000728,
+      "max": 16.800000000000182
+    },
+    "update5PerFrame": {
+      "TaskDuration": 8.349491666666667,
+      "ScriptDuration": 3.087329166666667,
+      "LayoutDuration": 1.0745916666666668,
+      "RecalcStyleDuration": 0.24887083333333335
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 1157.8999999994412,
+      "avgFrame": 19.29833333332402,
+      "p50": 16.699999999999818,
+      "p95": 33.400000000000546,
+      "max": 33.400000000000546
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 19.18508333333334,
+      "ScriptDuration": 9.230216666666669,
+      "LayoutDuration": 3.2176333333333336,
+      "RecalcStyleDuration": 0.7171666666666667
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 4079400,
+      "Nodes": 7459,
+      "JSEventListeners": 2744
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 1472980,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 1537724,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1324220,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "tweakpane",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 372.20000000018626,
+      "tSettled": 555.9000000003725,
+      "inputs": 1700,
+      "selects": 200,
+      "buttons": 302,
+      "nodes": 20813,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.568127,
+      "ScriptDuration": 0.011335999999999999,
+      "LayoutDuration": 0.059757,
+      "RecalcStyleDuration": 0.043739
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 13764492,
+      "Nodes": 36979,
+      "JSEventListeners": 13704
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.8999999994412,
+      "avgFrame": 16.665833333328678,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.9872083333333318,
+      "ScriptDuration": 0.5866666666666666,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4041.399999999441,
+      "avgFrame": 16.839166666664337,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 33.30000000000018
+    },
+    "update5PerFrame": {
+      "TaskDuration": 12.066020833333333,
+      "ScriptDuration": 3.3976375000000005,
+      "LayoutDuration": 1.2115958333333334,
+      "RecalcStyleDuration": 0.2671
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 6448.5999999996275,
+      "avgFrame": 107.47666666666046,
+      "p50": 100,
+      "p95": 149.89999999999964,
+      "max": 150
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 108.15525000000002,
+      "ScriptDuration": 58.82298333333333,
+      "LayoutDuration": 21.18923333333333,
+      "RecalcStyleDuration": 5.553766666666666
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 14349820,
+      "Nodes": 36979,
+      "JSEventListeners": 13704
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 2206336,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 2323160,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1447204,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "tweakpane",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 1261.7000000001863,
+      "tSettled": 1800.2999999998137,
+      "inputs": 6800,
+      "selects": 800,
+      "buttons": 1202,
+      "nodes": 83213,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 1.862899,
+      "ScriptDuration": 0.0038740000000000003,
+      "LayoutDuration": 0.13814600000000002,
+      "RecalcStyleDuration": 0.143194
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 51027856,
+      "Nodes": 147679,
+      "JSEventListeners": 54804
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.5,
+      "avgFrame": 16.6625,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 3.9852416666666652,
+      "ScriptDuration": 2.931941666666667,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 7012.100000000559,
+      "avgFrame": 29.217083333335662,
+      "p50": 33.29999999999927,
+      "p95": 50,
+      "max": 100
+    },
+    "update5PerFrame": {
+      "TaskDuration": 29.202800000000003,
+      "ScriptDuration": 4.819133333333332,
+      "LayoutDuration": 1.7746208333333333,
+      "RecalcStyleDuration": 0.313725
+    },
+    "updateAllRoot": {
+      "frames": 15,
+      "total": 9331.5,
+      "avgFrame": 622.1,
+      "p50": 583.2999999999993,
+      "p95": 899.9000000000015,
+      "max": 899.9000000000015
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 642.7617999999999,
+      "ScriptDuration": 389.3453333333334,
+      "LayoutDuration": 110.72279999999999,
+      "RecalcStyleDuration": 25.316533333333336
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 51506728,
+      "Nodes": 147679,
+      "JSEventListeners": 54804
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": 4783972,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 4893968,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": 1524924,
+      "Nodes": 63,
+      "JSEventListeners": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "blueprint",
+    "folders": 20,
+    "controls": 240,
+    "mount": {
+      "tSync": 25.899999999441206,
+      "tSettled": 550.5999999996275,
+      "inputs": 280,
+      "selects": 20,
+      "buttons": 123,
+      "nodes": 3193,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 0.5231779999999999,
+      "ScriptDuration": 0.320677,
+      "LayoutDuration": 0.038553,
+      "RecalcStyleDuration": 0.061537999999999995
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 2477020,
+      "Nodes": 4911,
+      "JSEventListeners": 516
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.8999999994412,
+      "avgFrame": 16.665833333328678,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.15118333333333328,
+      "ScriptDuration": 0.03410833333333344,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 4172.299999999814,
+      "avgFrame": 17.384583333332557,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "max": 33.40000000000009
+    },
+    "update5PerFrame": {
+      "TaskDuration": 17.314945833333333,
+      "ScriptDuration": 8.380379166666666,
+      "LayoutDuration": 1.1832,
+      "RecalcStyleDuration": 1.1786375
+    },
+    "updateAllRoot": {
+      "frames": 60,
+      "total": 2951.2000000001863,
+      "avgFrame": 49.18666666666977,
+      "p50": 50,
+      "p95": 66.80000000000109,
+      "max": 83.40000000000146
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 49.51193333333334,
+      "ScriptDuration": 30.62669999999999,
+      "LayoutDuration": 4.244666666666666,
+      "RecalcStyleDuration": 4.1162833333333335
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 4051624,
+      "Nodes": 4911,
+      "JSEventListeners": 516
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": -2753456,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": -2699292,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": -2966896,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "errors": []
+  },
+  {
+    "renderer": "blueprint",
+    "folders": 100,
+    "controls": 1200,
+    "mount": {
+      "tSync": 27.5,
+      "tSettled": 2117.5999999996275,
+      "inputs": 1400,
+      "selects": 100,
+      "buttons": 603,
+      "nodes": 15833,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 2.128944,
+      "ScriptDuration": 1.381983,
+      "LayoutDuration": 0.198712,
+      "RecalcStyleDuration": 0.241331
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 25684188,
+      "Nodes": 24191,
+      "JSEventListeners": 2036
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.9000000003725,
+      "avgFrame": 16.665833333336437,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999727,
+      "max": 16.800000000000182
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.38124166666666515,
+      "ScriptDuration": 0.04972500000000046,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 240,
+      "total": 6068.100000000559,
+      "avgFrame": 25.28375000000233,
+      "p50": 33.20000000000073,
+      "p95": 33.400000000000546,
+      "max": 49.899999999999636
+    },
+    "update5PerFrame": {
+      "TaskDuration": 25.224395833333336,
+      "ScriptDuration": 9.1124125,
+      "LayoutDuration": 1.4388499999999997,
+      "RecalcStyleDuration": 1.3732458333333335
+    },
+    "updateAllRoot": {
+      "frames": 28,
+      "total": 8459.5,
+      "avgFrame": 302.125,
+      "p50": 299.89999999999964,
+      "p95": 400,
+      "max": 433.3000000000011
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 303.3263928571428,
+      "ScriptDuration": 210.17996428571425,
+      "LayoutDuration": 27.714785714285718,
+      "RecalcStyleDuration": 25.763714285714283
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 29555700,
+      "Nodes": 24191,
+      "JSEventListeners": 2036
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": -2077452,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": -2014200,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": -2877920,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "errors": []
+  },
+  {
+    "renderer": "blueprint",
+    "folders": 400,
+    "controls": 4800,
+    "mount": {
+      "tSync": 26.700000000186265,
+      "tSettled": 12560.599999999627,
+      "inputs": 5600,
+      "selects": 400,
+      "buttons": 2403,
+      "nodes": 60027,
+      "unknown": 0
+    },
+    "mountCost": {
+      "TaskDuration": 12.601159,
+      "ScriptDuration": 9.807616999999999,
+      "LayoutDuration": 0.727676,
+      "RecalcStyleDuration": 1.023425
+    },
+    "memAfterMount": {
+      "JSHeapUsedSize": 111462860,
+      "Nodes": 96491,
+      "JSEventListeners": 7736
+    },
+    "idle": {
+      "frames": 120,
+      "total": 1999.8999999994412,
+      "avgFrame": 16.665833333328678,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "max": 16.799999999999272
+    },
+    "idlePerFrame": {
+      "TaskDuration": 0.7614500000000005,
+      "ScriptDuration": 0.04150833333332512,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0
+    },
+    "update5": {
+      "frames": 103,
+      "total": 8158.299999999814,
+      "avgFrame": 79.20679611650304,
+      "p50": 83.29999999999927,
+      "p95": 100,
+      "max": 116.70000000000073
+    },
+    "update5PerFrame": {
+      "TaskDuration": 79.30722330097088,
+      "ScriptDuration": 12.647281553398068,
+      "LayoutDuration": 2.3273203883495133,
+      "RecalcStyleDuration": 1.7175145631067978
+    },
+    "updateAllRoot": {
+      "frames": 9,
+      "total": 9402.299999999814,
+      "avgFrame": 1044.6999999999794,
+      "p50": 1099.9000000000015,
+      "p95": 1533.2999999999993,
+      "max": 1533.2999999999993
+    },
+    "updateAllRootPerFrame": {
+      "TaskDuration": 1059.4077777777775,
+      "ScriptDuration": 716.5948888888886,
+      "LayoutDuration": 108.26144444444445,
+      "RecalcStyleDuration": 85.89466666666667
+    },
+    "memAfterUpdates": {
+      "JSHeapUsedSize": 122852492,
+      "Nodes": 96491,
+      "JSEventListeners": 7736
+    },
+    "memAfterDispose": {
+      "JSHeapUsedSize": -99148,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfter6Cycles": {
+      "JSHeapUsedSize": 311800,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "memAfterDropRefs": {
+      "JSHeapUsedSize": -2935220,
+      "Nodes": 56,
+      "JSEventListeners": 133
+    },
+    "errors": []
+  },
+  {
+    "renderer": "dom",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 30
+    },
+    "errors": []
+  },
+  {
+    "renderer": "panel",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 32
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-signals",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 26
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-lit",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 26
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-solid",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 26
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 26
+    },
+    "errors": []
+  },
+  {
+    "renderer": "base-react-bp6",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": true
+      },
+      "inputsB": 22
+    },
+    "errors": []
+  },
+  {
+    "renderer": "react",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": false,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": false
+      },
+      "inputsB": 22
+    },
+    "errors": []
+  },
+  {
+    "renderer": "shadcn",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": false,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": false
+      },
+      "inputsB": 16
+    },
+    "errors": []
+  },
+  {
+    "renderer": "tweakpane",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": true,
+        "b": false
+      },
+      "afterDisposeA": {
+        "b": false
+      },
+      "inputsB": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "blueprint",
+    "test": "same-config-two-panels",
+    "out": {
+      "afterRefresh": {
+        "a": false,
+        "b": true
+      },
+      "afterDisposeA": {
+        "b": false
+      },
+      "inputsB": 28
+    },
+    "errors": []
+  }
+]
