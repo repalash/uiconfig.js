@@ -93,6 +93,18 @@ export class UiConfigRendererTweakpane extends UiConfigRenderer {
     }
 
     /**
+     * Removes the blade from its parent before the dispose. Tweakpane 3 takes a disposed blade out of its parent's list
+     * (`BladeRack.onChildDispose_`) but keeps the blade's `parent`, so the blade stays subscribed to the parent's
+     * `globalDisabled` and a live parent (the panel, a folder) keeps the disposed blade and its DOM. `removeChild` and a
+     * redraw with another type dispose blades this way.
+     */
+    disposeUiConfig(config?: UiObjectConfig, performDispose = true) {
+        const controller = performDispose ? (config?.uiRef as BladeApi<BladeController<View>> | undefined)?.controller_ : undefined
+        controller?.parent?.remove(controller)
+        super.disposeUiConfig(config, performDispose)
+    }
+
+    /**
      * The title in the header of the panel, 'Configuration' by default. An empty title hides the header, for an app that
      * shows its own title row (see {@link mountFolderActions}), and opens the panel, since the header holds the button
      * that folds it.

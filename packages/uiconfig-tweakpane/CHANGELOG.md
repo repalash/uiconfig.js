@@ -1,6 +1,7 @@
 # Changelog for uiconfig-tweakpane
 
 ## [Unreleased]
+- Fix: `disposeUiConfig` (and so `removeChild`, and a redraw with another type) removes the blade from its parent before the dispose. Tweakpane 3 takes a disposed blade out of its parent's list but keeps the blade's `parent`, so the panel kept each removed blade, its DOM and its listener. In the threepipe editor, each select and deselect left the inspector's folder in memory.
 - Fix: a control adds its dispose handler to its blade once. Before, each refresh added another, so a control refreshed every frame (a monitor, a live value) gained a listener per frame for as long as its blade lived.
 - Fix: the dispose of a blade that a config no longer shows (it was drawn again as a new blade) leaves the config as it is. Before, it cleared `uiRef` and removed the renderer's refresh listener, so the new blade stopped refreshing.
 
