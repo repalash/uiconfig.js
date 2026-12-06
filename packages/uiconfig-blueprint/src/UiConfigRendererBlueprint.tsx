@@ -79,8 +79,14 @@ export class UiConfigRendererBlueprint extends UiConfigRenderer {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     THREE: THREE|undefined = (window as any).THREE
 
+    /**
+     * Unmounts the React root, then removes the container from the page and stops the frame loop (`super.unmount`).
+     * Only the React root was unmounted before: the container stayed in the page with the event listeners that React
+     * adds to a root (about 130), one set more for each renderer, and the frame loop kept running.
+     */
     unmount() {
         this._root?.unmount()
+        super.unmount()
     }
 
 }
