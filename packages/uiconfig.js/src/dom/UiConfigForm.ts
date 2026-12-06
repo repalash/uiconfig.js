@@ -20,8 +20,8 @@ import {
     numberFieldUnit,
     NumberFieldUnit,
     numberKeyStep,
+    numberDragStep,
     NumberUnitPreferences,
-    suitableNumberStep,
 } from '../number'
 import {iconMarkup} from './icons'
 
@@ -1034,7 +1034,7 @@ export class UiConfigForm extends UiConfigRendererBase {
                 const axis = document.createElement('span')
                 axis.className = 'ucf-axis'
                 axis.textContent = axisLabel
-                this._numberDrag(c, parents, axis, isDisabled, get, setAxis, field.write, start => step || suitableNumberStep(start, min, max), [min, max], unit)
+                this._numberDrag(c, parents, axis, isDisabled, get, setAxis, field.write, start => numberDragStep(start, unit(), step, min, max), [min, max], unit)
                 const cell = document.createElement('span')
                 cell.className = 'ucf-vec-cell'
                 cell.appendChild(axis)
@@ -1073,7 +1073,7 @@ export class UiConfigForm extends UiConfigRendererBase {
             this._unitControl(c, parents, row, unit)
             this._addRow(c, parents, field.write)
             // drag the name: a step per 10 pixels; without a stepSize, a step for the size of the value (and the bounds)
-            const dragStep = (start: number) => isInt ? Math.max(1, stepSize || 1) : stepSize || suitableNumberStep(start, min, max)
+            const dragStep = (start: number) => numberDragStep(start, unit(), stepSize, min, max, isInt)
             this._numberDrag(c, parents, name, isDisabled, () => +(value() as any), (n, last) => this._set(c, parents, clamp(n), last), field.write, dragStep, [min, max], unit)
         } else if (kind === 'monitor') {
             const out = document.createElement('span')
@@ -1221,7 +1221,8 @@ export class UiConfigForm extends UiConfigRendererBase {
      * and the cursor wraps at the window edges), Shift 10x, Alt 0.1x, Escape restores the value. One undo step per drag.
      * @param set - sets a value in the unit of the binding; `last` at the end of the drag
      * @param write - shows the value in the field (which can have the focus)
-     * @param step - a step per 10 pixels, in the unit of the binding, from the value at the start
+     * @param step - a step per 10 pixels, in the unit the field shows, from the value at the start in that unit
+     * (`numberDragStep`)
      */
     private _numberDrag(c: UiObjectConfig, parents: UiObjectConfig[], handle: HTMLElement, isDisabled: () => boolean, get: () => number,
         set: (n: number, last: boolean) => void, write: (force?: boolean) => void, step: (start: number) => number,
@@ -1243,7 +1244,7 @@ export class UiConfigForm extends UiConfigRendererBase {
                     if (this._undo) this._undo.time = -Infinity
                 })
             },
-            step: start => unit().stepToShown(step(unit().fromShown(start))),
+            step,
             bounds: () => {
                 const u = unit()
                 return [u.toShown(bounds[0]), u.toShown(bounds[1])]

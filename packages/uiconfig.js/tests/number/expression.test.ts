@@ -7,6 +7,7 @@ import {
     NumberUnitPreferences,
     numberFieldUnit,
     numberKeyStep,
+    numberDragStep,
     numberUnits,
 } from '../../src/number'
 
@@ -283,5 +284,25 @@ describe('numberKeyStep', () => {
         expect(numberKeyStep(key('ArrowUp', {altKey: true}), 1, 0.1)).toBe(1.01)
         expect(numberKeyStep(key('ArrowUp'), 0.2, 0.1)).toBe(0.3) // no float noise
         expect(numberKeyStep(key('Enter'), 1, 0.1)).toBeUndefined()
+    })
+})
+
+describe('numberDragStep', () => {
+    afterEach(() => NumberUnitPreferences.Reset())
+    test('the stepSize, 1 for whole numbers, else a step for the value, in the shown unit', () => {
+        NumberUnitPreferences.Persist = false
+        const m = numberFieldUnit('m')
+        expect(numberDragStep(1.5, m, 0.01)).toBe(0.01)
+        expect(numberDragStep(1.5, m)).toBe(0.1)
+        expect(numberDragStep(1.5, m, undefined, 0, 1)).toBe(0.1)
+        expect(numberDragStep(0, m, undefined, 0, 0.1)).toBe(0.01)
+        expect(numberDragStep(4, m, 0.5, -Infinity, Infinity, true)).toBe(1)
+        NumberUnitPreferences.Set('distance', 'cm')
+        const cm = numberFieldUnit('m')
+        expect(numberDragStep(150, cm, 0.01)).toBe(1)
+        expect(numberDragStep(150, cm)).toBe(10) // nice in centimetres
+        expect(numberDragStep(150, cm, undefined, 0, 0.5)).toBe(1) // a tenth of 50 cm, as a power of 10
+        NumberUnitPreferences.Set('distance', undefined)
+        NumberUnitPreferences.Persist = true
     })
 })

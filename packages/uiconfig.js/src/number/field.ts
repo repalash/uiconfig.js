@@ -1,5 +1,5 @@
 import {findNumberUnit, numberUnits, NumberUnitPreferences} from './units'
-import {roundDecimals, stepDecimals} from './numberDrag'
+import {roundDecimals, stepDecimals, suitableNumberStep} from './numberDrag'
 
 /** A number with 12 significant digits */
 const precise = (v: number) => Number.isFinite(v) ? Number(v.toPrecision(12)) : v
@@ -71,4 +71,21 @@ export function numberKeyStep(e: KeyboardEvent, value: number, step: number): nu
     if (!dir) return undefined
     const s = (step || 1) * (e.shiftKey ? 10 : e.altKey ? 0.1 : 1)
     return roundDecimals(value + dir * s, stepDecimals(s))
+}
+
+/**
+ * The step of a drag of a numeric field (one step per 10 pixels, see `attachNumberDrag`), in the unit the field shows:
+ * the `stepSize` of the config, else 1 for whole numbers, else a step for the value at the start of the drag and the
+ * bounds ({@link suitableNumberStep}, in the shown unit: 0.1 cm for 1.5 cm).
+ * @param start - the value at the start of the drag, in the shown unit
+ * @param unit - the unit of the field
+ * @param stepSize - the `stepSize` of the config (in the unit of the property)
+ * @param min - the lower bound, in the unit of the property
+ * @param max - the upper bound, in the unit of the property
+ * @param integer - the field takes whole numbers
+ */
+export function numberDragStep(start: number, unit: NumberFieldUnit, stepSize?: number, min = -Infinity, max = Infinity, integer = false): number {
+    if (integer) return unit.stepToShown(Math.max(1, stepSize || 1))
+    if (stepSize) return unit.stepToShown(stepSize)
+    return suitableNumberStep(start, unit.toShown(min), unit.toShown(max))
 }

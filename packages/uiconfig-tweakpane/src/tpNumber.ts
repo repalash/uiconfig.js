@@ -9,8 +9,8 @@ import {
     NumberExpression,
     numberFieldUnit,
     NumberFieldUnit,
+    numberDragStep,
     NumberUnitPreferences,
-    suitableNumberStep,
 } from 'uiconfig.js/number'
 
 /** The unit of a config's field now (its `unit`, in the unit picked for the type), or undefined without a `unit` */
@@ -115,11 +115,8 @@ export function tpAddNumberFeatures(blade: BladeApi<BladeController<View>>, conf
             get: () => tc.value.rawValue,
             set: (v, last) => tc.value.setRawValue(v, {forceEmit: last, last}),
             step: start => {
-                const u = unit()
-                const step = getOrCall(config.stepSize)
-                if (step) return u ? u.stepToShown(step) : step
-                const [min, max] = bounds(config, u)
-                return suitableNumberStep(start, min, max)
+                const {min, max} = UiConfigMethods.GetBounds(config, config.type !== 'slider')
+                return numberDragStep(start, unit() ?? numberFieldUnit(), getOrCall(config.stepSize), min, max)
             },
             bounds: () => {
                 const [min, max] = bounds(config, unit())
