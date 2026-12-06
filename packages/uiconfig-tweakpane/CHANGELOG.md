@@ -1,6 +1,10 @@
 # Changelog for uiconfig-tweakpane
 
 ## [Unreleased]
+- Number and vector fields use `uiconfig.js/number`. This needs the version of uiconfig.js that has that entry.
+  - A typed value can be an expression with units (`2*pi`, `1m 20cm`, `45deg`). It is evaluated with `NumberExpression.Evaluate` before Tweakpane reads it.
+  - The knob of a number (the handle on the left of the field) drags endlessly: the pointer is locked and the cursor wraps at the window edges. Shift moves 10x, Alt 0.1x, and Escape restores the value. It moves one `stepSize` per 10 pixels; without one, a step for the value and the bounds. Each drag is one undo step. Before, Tweakpane's own drag measured from the middle of the knob and stopped at the window edge.
+  - A config with a `unit` shows its value in the unit picked for its type, with a select after the field to pick another (`NumberUnitPreferences`). Its bounds, step and format follow the unit, and a monitor shows the unit. The blades of that type are drawn again when the pick changes (`renderer.unitConfigs`).
 - Fix: a control adds its dispose handler to its blade once. Before, each refresh added another, so a control refreshed every frame (a monitor, a live value) gained a listener per frame for as long as its blade lived.
 - Fix: the dispose of a blade that a config no longer shows (it was drawn again as a new blade) leaves the config as it is. Before, it cleared `uiRef` and removed the renderer's refresh listener, so the new blade stopped refreshing.
 

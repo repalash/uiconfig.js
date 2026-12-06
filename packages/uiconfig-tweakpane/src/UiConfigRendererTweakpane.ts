@@ -2,6 +2,7 @@ import {AnyOptions, createDiv, createStyles, css, getOrCall, JSUndoManager} from
 import {BladeApi, FolderApi, Pane, TabPageApi} from 'tweakpane'
 import {TUiRefreshModes, UiConfigMethods, UiConfigRenderer, UiObjectConfig, UiRefreshListener} from 'uiconfig.js'
 import {BladeController, View} from '@tweakpane/core'
+import {NumberUnitPreferences} from 'uiconfig.js/number'
 import {
     tpButtonInputGenerator,
     tpDropdownInputGenerator,
@@ -84,8 +85,19 @@ export class UiConfigRendererTweakpane extends UiConfigRenderer {
     /** Blades that {@link renderUiObject} has added its dispose handler to */
     private _bladesWithDisposeHandler = new WeakSet<BladeApi<BladeController<View>>>()
 
+    /**
+     * The configs drawn with a unit (a number or a vector with `unit`): drawn again when the person picks another unit for
+     * a type (`NumberUnitPreferences` of `uiconfig.js/number`)
+     */
+    readonly unitConfigs = new Set<UiObjectConfig>()
+    private _offUnits = NumberUnitPreferences.Subscribe(() => {
+        for (const c of this.unitConfigs) this.addToRefreshQueue('postFrame', c, false, 0)
+    })
+
     /** Disposes the panel and removes the bars mounted with {@link mountFolderActions} and their refresh listeners */
     unmount() {
+        this._offUnits()
+        this.unitConfigs.clear()
         removeMountedActions(this)
         this._root?.dispose()
         this.headerButtons.clear()
@@ -202,6 +214,7 @@ export class UiConfigRendererTweakpane extends UiConfigRenderer {
                 if (uiConfig.uiRef && uiConfig.uiRef !== ui) return
                 uiConfig.uiRef = undefined
                 uiConfig.uiRefType = undefined
+                this.unitConfigs.delete(uiConfig)
                 this._disposedBlades.add(uiConfig)
                 this.removeRefreshListener(uiConfig)
             })

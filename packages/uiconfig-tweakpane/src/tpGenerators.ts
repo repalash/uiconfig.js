@@ -5,6 +5,8 @@ import {ChangeEvent, UiConfigMethods, UiObjectConfig} from 'uiconfig.js'
 import {getOrCall, objectHasOwn, safeSetProperty} from 'ts-browser-helpers'
 import {UiConfigRendererTweakpane} from './UiConfigRendererTweakpane'
 import {isFolderMenuButton, updateFolderMenuButton} from './tpFolderMenu'
+import {tpAddNumberFeatures, tpFieldUnit, tpFromShown, tpToShown, tpUnitKey} from './tpNumber'
+import {stepDecimals} from 'uiconfig.js/number'
 
 export const tpFolderGenerator = (parent: FolderApi, config: UiObjectConfig, plugin: UiConfigRendererTweakpane, _?: any) => {
     let folder = config.uiRef as FolderApi | undefined
@@ -174,9 +176,16 @@ export const tpDropdownInputGenerator = (parent: FolderApi, config: UiObjectConf
 
 export const tpSliderInputGenerator = (parent: FolderApi, config: UiObjectConfig, plugin: UiConfigRendererTweakpane, params?: any) => {
     const bounds = getOrCall(config.bounds)
-    const max = (bounds?.length ?? 0) >= 2 ? bounds![1] : 1
-    const min = (bounds?.length ?? 0) >= 1 ? bounds![0] : 0
-    const step = getOrCall(config.stepSize) || undefined
+    let max = (bounds?.length ?? 0) >= 2 ? bounds![1] : 1
+    let min = (bounds?.length ?? 0) >= 1 ? bounds![0] : 0
+    let step = getOrCall(config.stepSize) || undefined
+    // in the unit the field shows
+    const u = tpFieldUnit(config)
+    if (u) {
+        min = u.toShown(min)
+        max = u.toShown(max)
+        if (step) step = u.stepToShown(step)
+    }
     return tpInputGenerator(parent, config, plugin, {min, max, step, ...params ?? {}})
 }
 
@@ -211,17 +220,29 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
 
     let proxy = config.__proxy
     if (!proxy) proxy = config.__proxy = {} // see tpColorInputGenerator
+    // a number or a vector with a unit: the proxy holds the value in the unit that the field shows (proxy.value), and
+    // the value of the property (proxy.unitRaw)
+    const unit = !inputParams.view && !inputParams.options ? tpFieldUnit(config) : undefined
     if (!objectHasOwn(proxy, 'value_')) {
-        const n = renderer.methods.getValue(config, proxy.value || undefined)
-        proxy.value = n
+        if (unit) {
+            const raw = renderer.methods.getValue(config, proxy.unitRaw || undefined)
+            proxy.unitRaw = raw
+            proxy.value = tpToShown(raw, unit, proxy.value && typeof proxy.value === 'object' && !proxy.value.isVector2 && !proxy.value.isVector3 && !proxy.value.isVector4 ? proxy.value : undefined)
+        } else {
+            proxy.unitRaw = undefined
+            const n = renderer.methods.getValue(config, proxy.value || undefined)
+            proxy.value = n
+        }
     }
     // A read-only value is a monitor blade, an editable one an input blade, and Tweakpane cannot turn one into the
     // other: when readOnly (a value or a function) changes, the blade is made again at the same place in the parent.
     // Its dispose handler (renderUiObject) clears config.uiRef and removes the refresh listener of the renderer;
     // renderUiObject sets them for the new one.
     const monitor = !inputParams.view && !!getOrCall(config.readOnly)
+    // the unit the field shows: another one makes the blade again (its step, format and bounds)
+    const unitKey = unit ? tpUnitKey(config) : ''
     let index: number | undefined
-    if (input && config.__tpMonitor !== undefined && config.__tpMonitor !== monitor) {
+    if (input && (config.__tpMonitor !== undefined && config.__tpMonitor !== monitor || (config.__tpUnitKey ?? '') !== unitKey)) {
         index = tweakpaneChildIndex(input, parent)
         parent.remove(input)
         input.dispose()
@@ -229,11 +250,21 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
     }
     if (!input) {
         // Create input in parent and bind to property
-        const addParams = index === undefined ? inputParams : {...inputParams, index}
+        let addParams = index === undefined ? inputParams : {...inputParams, index}
+        // a number with a unit: the decimals of its step in the shown unit (Tweakpane takes them from the first value,
+        // which has many after a conversion: 628.318530718 cm)
+        if (unit && !monitor && typeof proxy.value === 'number' && !addParams.format) {
+            const step = getOrCall(config.stepSize)
+            const decimals = step ? stepDecimals(unit.stepToShown(step)) : 2
+            addParams = {...addParams, format: (v: number) => v.toFixed(decimals)}
+        }
         try {
             if (monitor) {
                 const [tar, key] = renderer.methods.getBinding(config)
-                input = tar ? parent.addMonitor(tar, key, addParams) : undefined
+                // a number with a unit: in the unit the field shows, with its symbol
+                const monitorParams = unit && typeof proxy.value === 'number' && !addParams.format ?
+                    {...addParams, format: (v: number) => String(+unit.toShown(v).toPrecision(6)) + (unit.symbol ? ' ' + unit.symbol : '')} : addParams
+                input = tar ? parent.addMonitor(tar, key, monitorParams) : undefined
             } else {
                 const live = {editing: false} // per blade: a blade made again (for example another view) starts clean
                 input = parent.addInput(proxy, 'value', addParams).on('change', ev => {
@@ -241,11 +272,19 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
                     if (live.editing) return // a liveUpdate edit ends in tpLiveTextInput, not on a refresh
                     // console.log(ev.last ?? true)
                     config.dispatchMode = 'immediate' // this is required so that the value is set before the next uiRefresh.
-                    renderer.methods.setValue(config, proxy.value_ ?? proxy.value, {last: ev.last ?? true}, proxy.forceOnChange || false)
+                    // with a unit: back in the unit of the property
+                    const u = proxy.unitRaw !== undefined ? tpFieldUnit(config) : undefined
+                    const value = proxy.value_ ?? (u ? tpFromShown(proxy.value, proxy.unitRaw, u) : proxy.value)
+                    renderer.methods.setValue(config, value, {last: ev.last ?? true}, proxy.forceOnChange || false)
                 })
                 if (input && typeof proxy.value === 'string') tpLiveTextInput(input as InputBindingApi<any, any>, config, renderer, live)
+                // a number or a vector: expressions, the drag of the knobs, the unit
+                if (input && !inputParams.view && !inputParams.options && isNumeric(proxy.value)) tpAddNumberFeatures(input, config)
             }
             config.__tpMonitor = monitor
+            config.__tpUnitKey = unitKey
+            // drawn again when the person picks another unit for its type
+            if (unitKey) renderer.unitConfigs.add(config)
         } catch (e: any) {
             if (e.message.startsWith('No matching controller for')) input = undefined
             else throw e
@@ -350,6 +389,11 @@ const tpLiveTextInput = (input: InputBindingApi<any, any>, config: UiObjectConfi
     element.addEventListener('blur', finish)
 }
 
+/** A number, or a vector of numbers (x and y at least) */
+function isNumeric(v: any) {
+    return typeof v === 'number' || !!v && typeof v === 'object' && typeof v.x === 'number' && typeof v.y === 'number'
+}
+
 export const tpVecInputGenerator = (parent: FolderApi, config: UiObjectConfig, renderer: UiConfigRendererTweakpane, params?: any) => {
     if (!config.__proxy) config.__proxy = {}
     config.__proxy.forceOnChange = false
@@ -361,9 +405,16 @@ export const tpVecInputGenerator = (parent: FolderApi, config: UiObjectConfig, r
         return tpInputGenerator(parent, config, renderer, {...params ?? {}})
 
     // todo: bounds are not working properly
-    const max = (bounds.length ?? 0) >= 2 ? bounds[1] : 1
-    const min = (bounds.length ?? 0) >= 1 ? bounds[0] : 0
-    const step = config.stepSize ?? (max - min) / 100
+    let max = (bounds.length ?? 0) >= 2 ? bounds[1] : 1
+    let min = (bounds.length ?? 0) >= 1 ? bounds[0] : 0
+    let step = getOrCall(config.stepSize) ?? (max - min) / 100
+    // in the unit the field shows
+    const u = tpFieldUnit(config)
+    if (u) {
+        min = u.toShown(min)
+        max = u.toShown(max)
+        step = u.stepToShown(step)
+    }
     const p = {min, max, step}
     const pp: any = {x: p, y: p}
     if (config.type === 'vec3' || config.type === 'vec4') pp.z = p
