@@ -1,0 +1,799 @@
+{
+  "variant": "noui",
+  "url": "http://localhost:5199/examples/tweakpane-editor/index.html?m=https%3A%2F%2Fsamples.threepipe.org%2Fminimal%2FDamagedHelmet%2FglTF%2FDamagedHelmet.gltf",
+  "renderScale": "default",
+  "frames": 300,
+  "maxMs": 8000,
+  "scenarios": {
+    "s1_idle": {
+      "name": "s1_idle",
+      "run": {
+        "frames": 300,
+        "renders": 0,
+        "wallMs": 5002.5999999996275,
+        "frameInterval": {
+          "n": 299,
+          "avg": 16.665551839464882,
+          "p50": 16.699999999254942,
+          "p95": 16.899999999441206,
+          "max": 18.399999999441206
+        },
+        "rafJs": {
+          "n": 301,
+          "avg": 0.29169435220835516,
+          "p50": 0.2999999998137355,
+          "p95": 0.40000000037252903,
+          "max": 2.1000000005587935
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 0.46131333333333896,
+        "ScriptDuration": 0.2995533333333326,
+        "LayoutDuration": 0.00072999999999999,
+        "RecalcStyleDuration": 0.00031333333333336916
+      },
+      "profileRun": {
+        "frames": 301,
+        "frameAvg": 16.649333333332713
+      },
+      "profile": {
+        "frames": 301,
+        "totalMs": 4983.566999999924,
+        "busyMs": 219.1899999999987,
+        "busyPerFrame": 0.7282059800664409,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0.005890365448504983,
+        "byCatPerFrame": {
+          "(idle)": 15.828495016611047,
+          "(program)": 0.21323255813953487,
+          "(garbage collector)": 0.19361461794019943,
+          "threepipe": 0.14437873754152822,
+          "other": 0.05042857142857144,
+          "plugin:annotations": 0.03845514950166113,
+          "three.js": 0.02452159468438538,
+          "ts-browser-helpers": 0.016833887043189368,
+          "bench": 0.014249169435215946,
+          "plugin:ui": 0.010976744186046512,
+          "plugin:material": 0.005890365448504983,
+          "plugin:extras": 0.004023255813953489,
+          "native": 0.003956810631229236,
+          "plugin:base": 0.0021794019933554817,
+          "plugin:animation": 0.002086378737541528,
+          "plugin:interaction": 0.0020431893687707643,
+          "plugin:webgi-plugins": 0.0010598006644518272,
+          "plugin:pipeline": 0.00027574750830564786
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 29643920,
+        "Nodes": 21419,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 146
+      }
+    },
+    "s2_selectedIdle": {
+      "name": "s2_selectedIdle",
+      "run": {
+        "frames": 301,
+        "renders": 0,
+        "wallMs": 5022.4000000003725,
+        "frameInterval": {
+          "n": 300,
+          "avg": 16.665333333332093,
+          "p50": 16.700000000186265,
+          "p95": 16.90000000037253,
+          "max": 20.600000000558794
+        },
+        "rafJs": {
+          "n": 302,
+          "avg": 0.19900662250915505,
+          "p50": 0.20000000018626451,
+          "p95": 0.40000000037252903,
+          "max": 2.300000000745058
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 0.34612292358803665,
+        "ScriptDuration": 0.20899999999999813,
+        "LayoutDuration": 0,
+        "RecalcStyleDuration": 0
+      },
+      "profileRun": {
+        "frames": 301,
+        "frameAvg": 16.576666666666668
+      },
+      "profile": {
+        "frames": 301,
+        "totalMs": 4961.049000000005,
+        "busyMs": 131.72700000000168,
+        "busyPerFrame": 0.437631229235886,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0,
+        "byCatPerFrame": {
+          "(idle)": 16.044259136212638,
+          "(program)": 0.17975747508305634,
+          "threepipe": 0.11087043189368771,
+          "three.js": 0.05341196013289036,
+          "plugin:annotations": 0.03398338870431893,
+          "bench": 0.022318936877076413,
+          "(garbage collector)": 0.012617940199335547,
+          "other": 0.005883720930232558,
+          "ts-browser-helpers": 0.00395016611295681,
+          "plugin:ui": 0.0037641196013289036,
+          "plugin:base": 0.0031461794019933555,
+          "plugin:interaction": 0.002903654485049834,
+          "native": 0.0018471760797342195,
+          "plugin:configurator": 0.0012425249169435216,
+          "plugin:pipeline": 0.0010465116279069768,
+          "plugin:animation": 0.0008870431893687708
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30024208,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s3_objAnim": {
+      "name": "s3_objAnim",
+      "run": {
+        "frames": 19,
+        "renders": 19,
+        "wallMs": 9099,
+        "frameInterval": {
+          "n": 18,
+          "avg": 478.42777777773637,
+          "p50": 465,
+          "p95": 533.5,
+          "max": 560.1000000005588
+        },
+        "rafJs": {
+          "n": 20,
+          "avg": 6.290000000037253,
+          "p50": 6.599999999627471,
+          "p95": 8.5,
+          "max": 8.600000000558794
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 453.3701578947368,
+        "ScriptDuration": 6.571578947368419,
+        "LayoutDuration": 0.03721052631578944,
+        "RecalcStyleDuration": 0.014473684210526182
+      },
+      "profileRun": {
+        "frames": 19,
+        "frameAvg": 473.62222222223255
+      },
+      "profile": {
+        "frames": 19,
+        "totalMs": 8501.920999999747,
+        "busyMs": 8501.614999999747,
+        "busyPerFrame": 447.45342105261824,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0,
+        "byCatPerFrame": {
+          "(program)": 441.07573684209177,
+          "three.js": 3.4643684210526318,
+          "threepipe": 2.0533157894736838,
+          "plugin:pipeline": 0.21868421052631581,
+          "editor-render": 0.1251578947368421,
+          "(garbage collector)": 0.11636842105263157,
+          "ts-browser-helpers": 0.11473684210526316,
+          "plugin:extras": 0.06273684210526316,
+          "plugin:annotations": 0.05789473684210527,
+          "plugin:webgi-plugins": 0.04889473684210527,
+          "plugin:ui": 0.04715789473684211,
+          "plugin:base": 0.0331578947368421,
+          "plugin:material": 0.019894736842105264,
+          "(idle)": 0.016105263157894737,
+          "plugin:interaction": 0.01531578947368421
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30141532,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s4a_matAnim_materialTab": {
+      "name": "s4a_matAnim_materialTab",
+      "run": {
+        "frames": 19,
+        "renders": 19,
+        "wallMs": 8842.200000000186,
+        "frameInterval": {
+          "n": 18,
+          "avg": 466.1333333333023,
+          "p50": 452.59999999962747,
+          "p95": 509.40000000037253,
+          "max": 512.0999999996275
+        },
+        "rafJs": {
+          "n": 20,
+          "avg": 4.465000000037253,
+          "p50": 4.599999999627471,
+          "p95": 5.7999999998137355,
+          "max": 6.599999999627471
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 441.6325789473684,
+        "ScriptDuration": 4.440526315789465,
+        "LayoutDuration": 0.10631578947368461,
+        "RecalcStyleDuration": 0.015052631578947814
+      },
+      "profileRun": {
+        "frames": 19,
+        "frameAvg": 458.6166666666977
+      },
+      "profile": {
+        "frames": 19,
+        "totalMs": 8240.744999999597,
+        "busyMs": 8240.141999999598,
+        "busyPerFrame": 433.6916842105052,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0,
+        "byCatPerFrame": {
+          "(program)": 429.0340526315575,
+          "three.js": 2.646052631578946,
+          "threepipe": 1.1123684210526317,
+          "plugin:pipeline": 0.23547368421052634,
+          "(garbage collector)": 0.15757894736842107,
+          "plugin:ui": 0.12878947368421054,
+          "ts-browser-helpers": 0.0921578947368421,
+          "plugin:webgi-plugins": 0.09063157894736842,
+          "bench": 0.07510526315789473,
+          "other": 0.04436842105263158,
+          "(idle)": 0.031736842105263154,
+          "plugin:annotations": 0.030789473684210523,
+          "plugin:material": 0.029105263157894735,
+          "plugin:rendering": 0.015210526315789473
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30280372,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s4b_matAnim_objectTab": {
+      "name": "s4b_matAnim_objectTab",
+      "run": {
+        "frames": 20,
+        "renders": 20,
+        "wallMs": 9552.799999999814,
+        "frameInterval": {
+          "n": 19,
+          "avg": 456.12105263156917,
+          "p50": 452.70000000018626,
+          "p95": 467.59999999962747,
+          "max": 468.8999999994412
+        },
+        "rafJs": {
+          "n": 21,
+          "avg": 3.8809523809080324,
+          "p50": 3.7999999998137355,
+          "p95": 4.7999999998137355,
+          "max": 5
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 433.2993000000002,
+        "ScriptDuration": 3.86949999999997,
+        "LayoutDuration": 0,
+        "RecalcStyleDuration": 0
+      },
+      "profileRun": {
+        "frames": 20,
+        "frameAvg": 456.04736842107224
+      },
+      "profile": {
+        "frames": 20,
+        "totalMs": 8652.048999999843,
+        "busyMs": 8651.477999999843,
+        "busyPerFrame": 432.57389999999214,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0,
+        "byCatPerFrame": {
+          "(program)": 428.3052499999914,
+          "three.js": 2.4247499999999995,
+          "threepipe": 1.0577,
+          "plugin:pipeline": 0.21385,
+          "ts-browser-helpers": 0.14725,
+          "(garbage collector)": 0.1113,
+          "plugin:ui": 0.0621,
+          "bench": 0.05734999999999999,
+          "plugin:annotations": 0.03975,
+          "other": 0.0369,
+          "editor-render": 0.0298,
+          "plugin:extras": 0.029249999999999998,
+          "(idle)": 0.02855,
+          "native": 0.015099999999999999,
+          "plugin:webgi-plugins": 0.0147,
+          "plugin:rendering": 0.014549999999999999,
+          "plugin:interaction": 0.014299999999999998
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30409280,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s5_camOrbit": {
+      "name": "s5_camOrbit",
+      "run": {
+        "frames": 27,
+        "renders": 27,
+        "wallMs": 8863.800000000745,
+        "frameInterval": {
+          "n": 26,
+          "avg": 326.79999999999285,
+          "p50": 322.5,
+          "p95": 358.79999999981374,
+          "max": 362.8999999994412
+        },
+        "rafJs": {
+          "n": 28,
+          "avg": 4.667857142830534,
+          "p50": 4.400000000372529,
+          "p95": 7.199999999254942,
+          "max": 8.200000000186265
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 314.74562962962955,
+        "ScriptDuration": 4.715555555555526,
+        "LayoutDuration": 0.033370370370370335,
+        "RecalcStyleDuration": 0.016740740740741035
+      },
+      "profileRun": {
+        "frames": 25,
+        "frameAvg": 332.9708333333256
+      },
+      "profile": {
+        "frames": 25,
+        "totalMs": 7976.166999999728,
+        "busyMs": 7971.735999999729,
+        "busyPerFrame": 318.86943999998914,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0.011399999999999999,
+        "byCatPerFrame": {
+          "(program)": 314.4419999999893,
+          "three.js": 2.547919999999998,
+          "threepipe": 1.0596000000000005,
+          "ts-browser-helpers": 0.24507999999999996,
+          "(idle)": 0.17724,
+          "plugin:pipeline": 0.16372,
+          "(garbage collector)": 0.11424,
+          "plugin:rendering": 0.08071999999999999,
+          "plugin:ui": 0.05956,
+          "plugin:annotations": 0.05104,
+          "plugin:material": 0.0348,
+          "bench": 0.01228,
+          "plugin:interaction": 0.01228,
+          "plugin:postprocessing": 0.012199999999999999,
+          "plugin:3d-tiles-renderer": 0.011559999999999999,
+          "editor-render": 0.011559999999999999,
+          "plugin:webgi-plugins": 0.01088
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30925912,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s6_largePanel_idle": {
+      "name": "s6_largePanel_idle",
+      "run": {
+        "frames": 300,
+        "renders": 0,
+        "wallMs": 5004.799999999814,
+        "frameInterval": {
+          "n": 299,
+          "avg": 16.666220735786577,
+          "p50": 16.699999999254942,
+          "p95": 16.90000000037253,
+          "max": 19.700000000186265
+        },
+        "rafJs": {
+          "n": 301,
+          "avg": 0.22558139536245123,
+          "p50": 0.20000000018626451,
+          "p95": 0.40000000037252903,
+          "max": 2.2000000001862645
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 0.38901333333332866,
+        "ScriptDuration": 0.23512666666666368,
+        "LayoutDuration": 0,
+        "RecalcStyleDuration": 0
+      },
+      "profileRun": {
+        "frames": 301,
+        "frameAvg": 16.598333333333333
+      },
+      "profile": {
+        "frames": 301,
+        "totalMs": 4968.7549999999665,
+        "busyMs": 145.1790000000019,
+        "busyPerFrame": 0.48232225913621896,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0.0012358803986710963,
+        "byCatPerFrame": {
+          "(idle)": 16.02516943521583,
+          "(program)": 0.17971096345514948,
+          "threepipe": 0.11665448504983389,
+          "three.js": 0.0717906976744186,
+          "plugin:annotations": 0.03325249169435216,
+          "ts-browser-helpers": 0.022342192691029904,
+          "bench": 0.01607641196013289,
+          "(garbage collector)": 0.010043189368770765,
+          "plugin:ui": 0.006780730897009967,
+          "other": 0.005980066445182724,
+          "plugin:interaction": 0.004166112956810631,
+          "plugin:extras": 0.0039767441860465115,
+          "plugin:configurator": 0.003129568106312292,
+          "plugin:animation": 0.0020265780730897008,
+          "plugin:pipeline": 0.002,
+          "plugin:material": 0.0012358803986710963,
+          "plugin:path-tracing": 0.0011528239202657805,
+          "native": 0.0010564784053156146,
+          "plugin:base": 0.0009468438538205979
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30729352,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    },
+    "s6_largePanel_objAnim": {
+      "name": "s6_largePanel_objAnim",
+      "run": {
+        "frames": 19,
+        "renders": 19,
+        "wallMs": 8911.799999999814,
+        "frameInterval": {
+          "n": 18,
+          "avg": 469.1388888888889,
+          "p50": 467,
+          "p95": 496.20000000018626,
+          "max": 518
+        },
+        "rafJs": {
+          "n": 20,
+          "avg": 6.250000000186264,
+          "p50": 5.7999999998137355,
+          "p95": 9.5,
+          "max": 14.299999999813735
+        }
+      },
+      "perFrameMs": {
+        "TaskDuration": 444.34105263157835,
+        "ScriptDuration": 6.307894736842082,
+        "LayoutDuration": 0.03273684210526303,
+        "RecalcStyleDuration": 0.015052631578947814
+      },
+      "profileRun": {
+        "frames": 19,
+        "frameAvg": 462.27222222224293
+      },
+      "profile": {
+        "frames": 19,
+        "totalMs": 8303.560999999534,
+        "busyMs": 8302.978999999534,
+        "busyPerFrame": 436.9988947368176,
+        "uiSelfMs": 0,
+        "uiSelfPerFrame": 0,
+        "uiInclusiveMs": 0,
+        "uiInclusivePerFrame": 0,
+        "materialPreviewPerFrame": 0,
+        "byCatPerFrame": {
+          "(program)": 431.38321052629135,
+          "three.js": 2.8252631578947365,
+          "threepipe": 1.946947368421052,
+          "plugin:pipeline": 0.2317368421052631,
+          "ts-browser-helpers": 0.12957894736842104,
+          "(garbage collector)": 0.12289473684210524,
+          "plugin:webgi-plugins": 0.09236842105263157,
+          "plugin:ui": 0.06463157894736841,
+          "plugin:annotations": 0.04757894736842105,
+          "plugin:base": 0.031210526315789473,
+          "plugin:material": 0.031052631578947366,
+          "(idle)": 0.030631578947368426,
+          "bench": 0.017684210526315792,
+          "other": 0.016210526315789474,
+          "plugin:rendering": 0.016,
+          "editor-render": 0.015421052631578946,
+          "plugin:animation": 0.014578947368421054,
+          "plugin:extras": 0.012526315789473684
+        },
+        "topUi": []
+      },
+      "mem": {
+        "JSHeapUsedSize": 30962372,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      }
+    }
+  },
+  "loadMs": 13178,
+  "init": {
+    "renderScale": 1,
+    "helmet": "node_damagedHelmet_-6514",
+    "material": "MeshPhysicalMaterial",
+    "objects": 24,
+    "plugins": 126
+  },
+  "removeUi": {
+    "removed": [
+      "InspectorPlugin",
+      "LayersPanelPlugin",
+      "TweakpaneEditorPlugin",
+      "TweakpaneUi"
+    ],
+    "before": {
+      "rect": [
+        240,
+        36,
+        572,
+        764
+      ],
+      "buffer": [
+        572,
+        764
+      ]
+    },
+    "after": {
+      "rect": [
+        240,
+        36,
+        572,
+        764
+      ],
+      "buffer": [
+        572,
+        764
+      ]
+    },
+    "leftover": {
+      "helmetUiRefresh": "undefined",
+      "materialUiRefresh": "undefined",
+      "sceneUiRefresh": "undefined",
+      "tpContainer": false,
+      "tpNodes": 0,
+      "modeButtonsBarLeftInBody": true,
+      "pickingSelectionUi": true,
+      "docNodes": 2309
+    }
+  },
+  "canvas": {
+    "rect": [
+      240,
+      36,
+      572,
+      764
+    ],
+    "buffer": [
+      572,
+      764
+    ]
+  },
+  "idleWaits": [
+    {
+      "idle": true,
+      "ms": 9888.399999999441
+    },
+    {
+      "idle": true,
+      "ms": 18649.900000000373
+    },
+    {
+      "idle": true,
+      "ms": 11589.099999999627
+    },
+    {
+      "idle": true,
+      "ms": 10376.699999999255
+    },
+    {
+      "idle": true,
+      "ms": 8883.399999999441
+    },
+    {
+      "idle": true,
+      "ms": 19915
+    },
+    {
+      "idle": true,
+      "ms": 10925.299999999814
+    }
+  ],
+  "memStart": {
+    "JSHeapUsedSize": 29534196,
+    "Nodes": 21418,
+    "JSEventListeners": 5447,
+    "Documents": 4,
+    "LayoutObjects": 143
+  },
+  "selectHelmet": {
+    "sync": 1.599999999627471,
+    "toFrame1": 14.5,
+    "toFrame2": 470.59999999962747
+  },
+  "memBeforeSelect": {
+    "JSHeapUsedSize": 30871148,
+    "Nodes": 21418,
+    "JSEventListeners": 5447,
+    "Documents": 4,
+    "LayoutObjects": 143
+  },
+  "selectRounds": [
+    {
+      "round": 1,
+      "select": {
+        "n": 20,
+        "sync": 0.4449999999254942,
+        "toFrame1": 5.759999999962747,
+        "toFrame2": 457.20500000002795,
+        "task": 1204.628000000001,
+        "script": 12.854099999999757,
+        "layout": 0.27159999999999823,
+        "style": 0.10964999999999865
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 0.4949999999254942,
+        "toFrame1": 6.809999999916181,
+        "toFrame2": 344.54999999995346,
+        "task": 1127.1046500000043,
+        "script": 14.388650000000158,
+        "layout": 0.2721000000000008,
+        "style": 0.14945000000000166
+      },
+      "mem": {
+        "JSHeapUsedSize": 31201028,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 329880,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    },
+    {
+      "round": 2,
+      "select": {
+        "n": 20,
+        "sync": 0.37999999998137357,
+        "toFrame1": 5.804999999934807,
+        "toFrame2": 472.1549999999814,
+        "task": 1249.976250000003,
+        "script": 13.099200000000087,
+        "layout": 0.20770000000000088,
+        "style": 0.32155000000000034
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 0.49999999995343386,
+        "toFrame1": 6.489999999990687,
+        "toFrame2": 334.6399999999441,
+        "task": 1134.0420500000164,
+        "script": 15.371699999999942,
+        "layout": 0.15054999999999932,
+        "style": 0.06014999999999978
+      },
+      "mem": {
+        "JSHeapUsedSize": 31357416,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 486268,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    },
+    {
+      "round": 3,
+      "select": {
+        "n": 20,
+        "sync": 0.5150000000838191,
+        "toFrame1": 4.610000000055879,
+        "toFrame2": 462.3200000000652,
+        "task": 1229.0454000000125,
+        "script": 11.473000000000152,
+        "layout": 0.2167499999999996,
+        "style": 0.09084999999999996
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 0.5449999999720603,
+        "toFrame1": 6.4300000000745055,
+        "toFrame2": 338.84499999997206,
+        "task": 1131.3750500000028,
+        "script": 13.106099999999902,
+        "layout": 0.2510000000000012,
+        "style": 0.11050000000000018
+      },
+      "mem": {
+        "JSHeapUsedSize": 31126544,
+        "Nodes": 21418,
+        "JSEventListeners": 5447,
+        "Documents": 4,
+        "LayoutObjects": 143
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 255396,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    }
+  ],
+  "memEnd": {
+    "JSHeapUsedSize": 31176100,
+    "Nodes": 21418,
+    "JSEventListeners": 5447,
+    "Documents": 4,
+    "LayoutObjects": 143
+  },
+  "errors": []
+}

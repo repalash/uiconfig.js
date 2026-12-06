@@ -1,0 +1,162 @@
+{
+  "variant": "classic",
+  "url": "http://localhost:5199/examples/tweakpane-editor/index.html?m=https%3A%2F%2Fsamples.threepipe.org%2Fminimal%2FDamagedHelmet%2FglTF%2FDamagedHelmet.gltf&layout=classic",
+  "renderScale": "default",
+  "frames": 300,
+  "maxMs": 8000,
+  "scenarios": {},
+  "loadMs": 13177,
+  "init": {
+    "renderScale": 1,
+    "helmet": "node_damagedHelmet_-6514",
+    "material": "MeshPhysicalMaterial",
+    "objects": 24,
+    "plugins": 126
+  },
+  "canvas": {
+    "rect": [
+      24,
+      56,
+      924,
+      720
+    ],
+    "buffer": [
+      924,
+      720
+    ]
+  },
+  "idleWaits": [
+    {
+      "idle": true,
+      "ms": 13447.5
+    }
+  ],
+  "memStart": {
+    "JSHeapUsedSize": 30341600,
+    "Nodes": 20299,
+    "JSEventListeners": 5610,
+    "Documents": 4,
+    "LayoutObjects": 728
+  },
+  "memBeforeSelect": {
+    "JSHeapUsedSize": 30501428,
+    "Nodes": 20299,
+    "JSEventListeners": 5610,
+    "Documents": 4,
+    "LayoutObjects": 728
+  },
+  "selectRounds": [
+    {
+      "round": 1,
+      "select": {
+        "n": 20,
+        "sync": 1.6450000000186265,
+        "toFrame1": 100.45000000009313,
+        "toFrame2": 734.9549999998883,
+        "task": 1768.5170000000005,
+        "script": 112.52840000000018,
+        "layout": 0.015649999999999692,
+        "style": 0.06755000000000096
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 1.9749999998603016,
+        "toFrame1": 23.024999999813737,
+        "toFrame2": 464.69499999983236,
+        "task": 1490.9983999999972,
+        "script": 39.1960000000001,
+        "layout": 0.7503500000000003,
+        "style": 0.4463499999999988
+      },
+      "mem": {
+        "JSHeapUsedSize": 70912428,
+        "Nodes": 89199,
+        "JSEventListeners": 28130,
+        "Documents": 4,
+        "LayoutObjects": 728
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 40411000,
+        "Nodes": 68900,
+        "JSEventListeners": 22520,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    },
+    {
+      "round": 2,
+      "select": {
+        "n": 20,
+        "sync": 1.5000000001396985,
+        "toFrame1": 115.0550000000745,
+        "toFrame2": 728.0400000000839,
+        "task": 1749.0109999999997,
+        "script": 125.58729999999942,
+        "layout": 0,
+        "style": 0.06605000000000014
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 1.1550000000279397,
+        "toFrame1": 17.914999999944122,
+        "toFrame2": 448.0949999999255,
+        "task": 1477.1458500000024,
+        "script": 33.33549999999991,
+        "layout": 0.7580000000000001,
+        "style": 0.4265499999999992
+      },
+      "mem": {
+        "JSHeapUsedSize": 108335148,
+        "Nodes": 158079,
+        "JSEventListeners": 50650,
+        "Documents": 4,
+        "LayoutObjects": 728
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 77833720,
+        "Nodes": 137780,
+        "JSEventListeners": 45040,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    },
+    {
+      "round": 3,
+      "select": {
+        "n": 20,
+        "sync": 1.5050000000279398,
+        "toFrame1": 169.69000000003726,
+        "toFrame2": 786.939999999851,
+        "task": 1801.4468999999995,
+        "script": 178.1472499999996,
+        "layout": 0.040349999999999414,
+        "style": 0.08210000000000023
+      },
+      "deselect": {
+        "n": 20,
+        "sync": 1.1350000000093132,
+        "toFrame1": 21.214999999990688,
+        "toFrame2": 446.59500000006517,
+        "task": 1472.2415499999954,
+        "script": 37.822050000000466,
+        "layout": 0.8889500000000009,
+        "style": 0.4736999999999999
+      },
+      "mem": {
+        "JSHeapUsedSize": 144732716,
+        "Nodes": 226959,
+        "JSEventListeners": 73170,
+        "Documents": 4,
+        "LayoutObjects": 728
+      },
+      "memDelta": {
+        "JSHeapUsedSize": 114231288,
+        "Nodes": 206660,
+        "JSEventListeners": 67560,
+        "Documents": 0,
+        "LayoutObjects": 0
+      }
+    }
+  ],
+  "errors": []
+}
