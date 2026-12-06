@@ -8,13 +8,17 @@ export interface NumberDragOptions {
      * (Escape) it is called with the value from the start and `last` true.
      */
     set: (value: number, last: boolean) => void
-    /** The step of the field: the value changes by a tenth of it per pixel, and is rounded to its decimals */
-    step: () => number
+    /**
+     * The step of the field: the value changes by one step per {@link pixelsPerStep} pixels, and is rounded to the
+     * decimals of the step (of 10 steps with Shift, of a tenth with Alt). Called on each move, with the value at the start
+     * of the drag (see {@link suitableNumberStep} for a field without a step).
+     */
+    step: (start: number) => number
     /** The bounds [min, max] to clamp to, if any */
     bounds?: () => [number, number] | undefined
     /** No drag (disabled or read only) */
     disabled?: () => boolean
-    /** Pixels per step, 10 by default */
+    /** The pixels to drag for one step, 10 by default */
     pixelsPerStep?: number
     /** Called when a drag starts and ends, to show the dragging state */
     onDragging?: (dragging: boolean) => void
@@ -27,6 +31,18 @@ export function stepDecimals(step: number): number {
     const e = text.indexOf('e-')
     if (e >= 0) return parseInt(text.slice(e + 2)) + (text.slice(0, e).split('.')[1]?.length ?? 0)
     return text.split('.')[1]?.length ?? 0
+}
+
+/**
+ * A step for a field that has none, for its drag and its arrow keys: a power of 10 near a tenth of the value (0.1 for 1,
+ * 10 for 500, 0.1 for 0), at most a tenth of the bounds and at least 0.001.
+ * @param value - the value (at the start of the drag)
+ */
+export function suitableNumberStep(value: number, min = -Infinity, max = Infinity): number {
+    const v = Math.abs(value)
+    let step = Number.isFinite(v) && v > 0 ? 10 ** Math.floor(Math.log10(v)) / 10 : 0.1
+    if (max - min > 0 && Number.isFinite(max - min)) step = Math.min(step, 10 ** Math.floor(Math.log10((max - min) / 10)))
+    return Math.max(step, 0.001)
 }
 
 /** Rounds a value to a number of decimals, without float noise (0.1 + 0.2 gives 0.3) */
@@ -69,12 +85,13 @@ export function attachNumberDrag(handle: HTMLElement, options: NumberDragOptions
                     dragging(true)
                 }
                 const factor = ev.shiftKey ? 10 : ev.altKey ? 0.1 : 1
-                const step = options.step() || 1
+                const step = options.step(start) || 1
                 offset += dx * step * factor / pixelsPerStep
                 let v = start + offset
                 const b = options.bounds?.()
                 if (b) v = Math.min(Math.max(v, b[0]), b[1])
-                v = roundDecimals(v, stepDecimals(step * factor / pixelsPerStep * 10))
+                // to the step (10x with Shift, a tenth with Alt): no float noise, and no digits finer than that
+                v = roundDecimals(v, stepDecimals(step * factor))
                 if (v === lastValue) return
                 lastValue = v
                 options.set(v, false)

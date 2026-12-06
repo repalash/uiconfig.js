@@ -8,6 +8,11 @@ uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators
   - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.
   - `NumberUnitPreferences`: the unit that each type is shown in, as the person picked it, kept in `localStorage`. `ShownUnit(unit, type)`, `Set(type, id)`, `Subscribe(listener)`.
   - `attachNumberDrag(handle, options)`: drag a handle left or right to change a value. A mouse drag locks the pointer and draws a cursor that wraps at the window edges, so the drag never stops; touch and Safari use a plain drag. Shift moves 10x and Alt 0.1x, Escape restores the start value, and a drag is one undo step. `startPointerDrag` is the drag alone.
+- `uiconfig.js/dom` uses it:
+  - A number field is a text field: it takes expressions and units (`2*pi`, `1m 20cm`). An invalid value shows the value again. ArrowUp and ArrowDown step by the `stepSize` (Shift 10x, Alt 0.1x); without one, by 1, as before.
+  - A field with a `unit` has a unit after it: the person picks the unit that every field of that type shows. A unit that is not in `numberUnits` is a label. A bar and a monitor show the value with the unit.
+  - The drag of a name (the scrub) is endless (pointer lock), and Escape restores the value. It moves one `stepSize` per 10 pixels; before, one per pixel. Without a `stepSize`, the step depends on the value: a power of 10, a tenth of the value, at most a tenth of the bounds. The value is rounded to the step.
+  - A vector shows the name of each component (X, Y, Z, W) in its field. Drag the name to change that component.
 - `unit` and `unitType` in `UiObjectConfig`: the unit of a numeric value as the property stores it (`'m'`, `'rad'`, ...), for renderers that show it in a unit the person picks.
 - Fix, `uiconfig.js/dom`: a refresh does not read the fields of a hidden config (or of a hidden folder), whose value can be missing then (a field hidden while there is no object to edit); they update when they show. Before, a field shown and then hidden again sent an error to `onError` on each refresh.
 

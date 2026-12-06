@@ -42,6 +42,7 @@ export const uiConfigFormStyles = `
 .ucf-row-wide .ucf-name { flex-basis: 100%; }
 .ucf-row input, .ucf-row select { font: inherit; color: var(--ucf-c-fg); background: var(--ucf-c-input); border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; outline: none; min-width: 0; box-sizing: border-box; }
 .ucf-row input[type=number], .ucf-row input[type=text] { width: 74px; }
+.ucf-number { font-variant-numeric: tabular-nums; }
 .ucf-row input:focus, .ucf-row select:focus { border-color: var(--ucf-c-accent); }
 /* a typed number off the step is a valid value of the form */
 .ucf-row input:invalid { box-shadow: none; }
@@ -50,8 +51,19 @@ export const uiConfigFormStyles = `
 .ucf-row input[type=range] { flex: 1; min-width: 60px; padding: 0; background: none; accent-color: var(--ucf-c-accent); }
 .ucf-row input[type=color] { width: 40px; height: 24px; padding: 1px; }
 .ucf-row select { max-width: 130px; }
-.ucf-vec { display: flex; gap: 4px; width: 100%; }
-.ucf-vec input[type=number] { flex: 1; width: 0; }
+.ucf-vec { display: flex; gap: 4px; width: 100%; align-items: center; }
+.ucf-vec-cell { flex: 1; display: flex; align-items: center; min-width: 0; position: relative; }
+.ucf-row .ucf-vec-cell input { flex: 1; width: 0; padding-left: 16px; }
+/* the name of a component, inside its field: drag it to change the value */
+.ucf-axis { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; display: flex; align-items: center; justify-content: center;
+    color: var(--ucf-c-dim); font-size: 9px; font-weight: 600; user-select: none; z-index: 1; }
+.ucf-axis:hover, .ucf-name[style*=ew-resize]:hover { color: var(--ucf-c-fg); }
+/* the unit after a number: a select that looks like a label; a unit with nothing to pick is a label */
+.ucf-row select.ucf-unit { flex: none; max-width: 52px; padding: 4px 2px; background: transparent; color: var(--ucf-c-dim); cursor: pointer;
+    appearance: none; -webkit-appearance: none; text-align: center; text-align-last: center; }
+.ucf-row select.ucf-unit:hover:not(:disabled) { color: var(--ucf-c-fg); background: var(--ucf-c-input); }
+.ucf-row select.ucf-unit-fixed { pointer-events: none; }
+.ucf-row select.ucf-unit[hidden] { display: none; }
 .ucf-folder { margin: 4px 0; border-top: 1px solid var(--ucf-c-line); padding-top: 2px; }
 .ucf-folder-head { padding: 6px 12px 2px; font-weight: 600; text-transform: capitalize; }
 .ucf-button { display: block; margin: 4px 12px; width: calc(100% - 24px); border: 0; border-radius: 4px; padding: 6px; background: var(--ucf-c-input); color: var(--ucf-c-fg); font: inherit; cursor: pointer; }

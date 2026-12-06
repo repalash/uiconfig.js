@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test, vi} from 'vitest'
-import {attachNumberDrag, roundDecimals, startPointerDrag, stepDecimals} from '../../src/number'
+import {attachNumberDrag, roundDecimals, startPointerDrag, stepDecimals, suitableNumberStep} from '../../src/number'
 
 describe('stepDecimals and roundDecimals', () => {
     test('stepDecimals', () => {
@@ -231,5 +231,43 @@ describe('startPointerDrag (pointer lock)', () => {
         el.dispatchEvent(event('pointerup'))
         expect(moves).toEqual([4])
         expect(onEnd).toHaveBeenCalledWith(false)
+    })
+})
+
+describe('suitableNumberStep', () => {
+    test('a power of 10 near a tenth of the value, within the bounds', () => {
+        expect(suitableNumberStep(1)).toBe(0.1)
+        expect(suitableNumberStep(9.9)).toBe(0.1)
+        expect(suitableNumberStep(500)).toBe(10)
+        expect(suitableNumberStep(-0.25)).toBeCloseTo(0.01)
+        expect(suitableNumberStep(0)).toBe(0.1)
+        expect(suitableNumberStep(NaN)).toBe(0.1)
+        expect(suitableNumberStep(500, 0, 1)).toBeCloseTo(0.1)
+        expect(suitableNumberStep(1e-9)).toBe(0.001)
+    })
+})
+
+describe('attachNumberDrag options', () => {
+    test('pixelsPerStep sets the speed, the rounding follows the step', () => {
+        const t = setup({pixelsPerStep: 1, step: () => 0.01})
+        t.down()
+        t.move(3)
+        expect(t.value()).toBe(1.03)
+        t.move(4, {altKey: true}) // a tenth of a step per pixel, 3 decimals
+        expect(t.value()).toBe(1.031)
+        t.up()
+    })
+    test('the step is read on each move, with the start value', () => {
+        let step = 1
+        const starts: number[] = []
+        const t = setup({step: start => (starts.push(start), step)})
+        t.down()
+        t.move(10)
+        expect(t.value()).toBe(2)
+        step = 0.5
+        t.move(20)
+        expect(t.value()).toBe(2.5)
+        t.up()
+        expect(new Set(starts)).toEqual(new Set([1]))
     })
 })

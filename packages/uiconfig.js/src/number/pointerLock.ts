@@ -52,7 +52,7 @@ const LOCK_TIMEOUT = 100
  */
 export function startPointerDrag(element: HTMLElement, down: PointerEvent, options: PointerDragOptions): () => void {
     const doc = element.ownerDocument
-    const win = doc.defaultView ?? window
+    const win = doc.defaultView ?? globalThis as unknown as Window
     const tryLock = down.pointerType === 'mouse' && !isSafari() && typeof element.requestPointerLock === 'function'
     let locked = false
     let ended = false

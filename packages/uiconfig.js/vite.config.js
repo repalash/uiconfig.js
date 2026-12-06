@@ -53,8 +53,10 @@ export default defineConfig(({mode}) => {
             rollupOptions: {
                 output: {
                     // inlineDynamicImports: false,
-                    // the code that both ES entries use (index.mjs and dom.mjs import it): one file with a stable name
-                    chunkFileNames: 'core.mjs',
+                    // the code that more than one ES entry uses stays in its entry, which the others import: the core in
+                    // index.mjs, the number inputs in number.mjs (dom.mjs imports both)
+                    manualChunks: umd ? undefined : id => id.includes('/src/number/') ? 'core-number' : id.includes('/src/') && !id.includes('/src/dom/') ? 'core' : undefined,
+                    chunkFileNames: '[name].mjs',
                 },
                 external: umd ? [] : externalDeps(packageJson),
             },

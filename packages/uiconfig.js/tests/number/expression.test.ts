@@ -5,6 +5,8 @@ import {
     findNumberUnit,
     NumberExpression,
     NumberUnitPreferences,
+    numberFieldUnit,
+    numberKeyStep,
     numberUnits,
 } from '../../src/number'
 
@@ -236,5 +238,50 @@ describe('NumberUnitPreferences', () => {
         }
         expect(() => NumberUnitPreferences.Set('distance', 'cm')).not.toThrow()
         expect(NumberUnitPreferences.Get('distance')).toBe('cm')
+    })
+})
+
+describe('numberFieldUnit', () => {
+    afterEach(() => NumberUnitPreferences.Reset())
+    test('a unit in numberUnits, shown in the pick', () => {
+        let f = numberFieldUnit('m')
+        expect(f).toMatchObject({unit: 'm', type: 'distance', shown: 'm', symbol: 'm'})
+        expect(f.choices.map(c => c.id)).toEqual(['m', 'cm', 'mm', 'km', 'in', 'ft', 'mi'])
+        expect(f.toShown(2)).toBe(2)
+        NumberUnitPreferences.Set('distance', 'cm')
+        f = numberFieldUnit('m')
+        expect(f).toMatchObject({shown: 'cm', symbol: 'cm'})
+        expect(f.toShown(2)).toBeCloseTo(200)
+        expect(f.fromShown(50)).toBeCloseTo(0.5)
+        expect(f.stepToShown(0.01)).toBe(1)
+        expect(f.fromShown(120)).toBe(1.2) // no float noise
+        expect(f.fromShown(-83)).toBe(-0.83)
+        expect(f.toShown(0.07)).toBe(7)
+        NumberUnitPreferences.Set('distance', undefined)
+    })
+    test('a step has no offset', () => {
+        NumberUnitPreferences.Set('temperature', 'F')
+        const f = numberFieldUnit('C')
+        expect(f.toShown(100)).toBeCloseTo(212)
+        expect(f.stepToShown(1)).toBe(1.8)
+        NumberUnitPreferences.Set('temperature', undefined)
+    })
+    test('another unit: shown as it is', () => {
+        const f = numberFieldUnit('kg')
+        expect(f).toMatchObject({unit: 'kg', symbol: 'kg', choices: []})
+        expect(f.toShown(3)).toBe(3)
+        expect(numberFieldUnit()).toMatchObject({symbol: undefined, choices: []})
+    })
+})
+
+describe('numberKeyStep', () => {
+    const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({key: k, shiftKey: false, altKey: false, ...mods}) as KeyboardEvent
+    test('arrows, Shift and Alt', () => {
+        expect(numberKeyStep(key('ArrowUp'), 1, 0.1)).toBe(1.1)
+        expect(numberKeyStep(key('ArrowDown'), 1, 0.1)).toBe(0.9)
+        expect(numberKeyStep(key('ArrowUp', {shiftKey: true}), 1, 0.1)).toBe(2)
+        expect(numberKeyStep(key('ArrowUp', {altKey: true}), 1, 0.1)).toBe(1.01)
+        expect(numberKeyStep(key('ArrowUp'), 0.2, 0.1)).toBe(0.3) // no float noise
+        expect(numberKeyStep(key('Enter'), 1, 0.1)).toBeUndefined()
     })
 })

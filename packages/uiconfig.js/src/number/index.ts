@@ -14,4 +14,5 @@ export {
     type NumberExpressionUnits,
 } from './expression'
 export {startPointerDrag, type PointerDragOptions} from './pointerLock'
-export {attachNumberDrag, stepDecimals, roundDecimals, type NumberDragOptions} from './numberDrag'
+export {attachNumberDrag, stepDecimals, roundDecimals, suitableNumberStep, type NumberDragOptions} from './numberDrag'
+export {numberFieldUnit, numberKeyStep, type NumberFieldUnit, type NumberUnitChoice} from './field'

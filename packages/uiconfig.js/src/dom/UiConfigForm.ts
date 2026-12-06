@@ -14,6 +14,15 @@ import {
 export {titleTooltip} from '../index'
 import {AnyFunction, createStyles, getOrCall, IEvent, JSUndoManager} from 'ts-browser-helpers'
 import {uiConfigFormStyles} from './styles'
+import {
+    attachNumberDrag,
+    NumberExpression,
+    numberFieldUnit,
+    NumberFieldUnit,
+    numberKeyStep,
+    NumberUnitPreferences,
+    suitableNumberStep,
+} from '../number'
 import {iconMarkup} from './icons'
 
 /**
@@ -182,6 +191,10 @@ export class UiConfigForm extends UiConfigRendererBase {
     private _pending = new Set<UiObjectConfig>()
     private _frameRequested = false
     private _disposed = false
+    /** Changes when the person picks another unit for a type (see {@link NumberUnitPreferences}) */
+    private _unitVersion = 0
+    /** Stops listening to the unit picks; set while the form draws a field with a unit */
+    private _offUnits?: () => void
 
     /**
      * @param _configs - the configs to draw, e.g. the children of an object's `uiConfig`
@@ -239,6 +252,8 @@ export class UiConfigForm extends UiConfigRendererBase {
         this._rows = []
         for (const c of this._drawn) this.removeRefreshListener(c)
         this._drawn.clear()
+        this._offUnits?.()
+        this._offUnits = undefined
         this._pending.clear()
         while (this.element.lastChild) this.element.lastChild.remove()
     }
@@ -831,8 +846,9 @@ export class UiConfigForm extends UiConfigRendererBase {
         host.appendChild(el)
         this._tooltip(el, c)
         let shown: string | undefined
+        const unit = this._unit(c)
         this._addRow(c, parents, () => {
-            const v = valueText(UiConfigMethods.GetRawValue(c))
+            const v = valueText(UiConfigMethods.GetRawValue(c), unit())
             if (v !== shown) val.textContent = shown = v
             updateIcon()
             this._updateTooltip(el, c)
@@ -905,6 +921,7 @@ export class UiConfigForm extends UiConfigRendererBase {
             pop.querySelector<HTMLElement>('input, select')?.focus()
         })
         const isColor = this._kind(c, type) === 'color'
+        const unit = this._unit(c)
         let shown: string | undefined
         this._addRow(c, parents, () => {
             // the button is no longer shown (hidden from elsewhere, the card around it collapsed): the popover closes
@@ -912,7 +929,7 @@ export class UiConfigForm extends UiConfigRendererBase {
             const raw = UiConfigMethods.GetRawValue(c)
             // a colour: its hex code, with a swatch in front
             const color = isColor || isColorLike(raw) ? colorHex(raw) : undefined
-            const v = color ?? valueText(raw)
+            const v = color ?? valueText(raw, unit())
             if (v !== shown) {
                 val.textContent = shown = v
                 if (color) {
@@ -992,34 +1009,52 @@ export class UiConfigForm extends UiConfigRendererBase {
             const {min, max} = UiConfigMethods.GetBounds(c, true)
             const wrap = document.createElement('span')
             wrap.className = 'ucf-vec'
-            const inputs = axes.map(a => {
+            const unit = this._unit(c)
+            const fields = axes.map((a, i) => {
                 // the vector is read when the edit runs (at the dispatchMode event), after the edits of the other components
-                const input = this._number(c, n => this._atDispatch(c, () => {
+                const setAxis = (n: number, last = true) => this._atDispatch(c, () => {
                     const cur = value() as number[] | VectorLike
                     const next = Math.min(max, Math.max(min, n))
-                    if ((cur as any)?.[a] === next) return // no change: no undo step
+                    if ((cur as any)?.[a] === next) { // no change: no undo step
+                        if (last) this._endNow(c, parents)
+                        return
+                    }
                     // a new value: a tuple, an object with clone() (a three.js vector), or a plain object ({x, y})
                     const v: any = Array.isArray(cur) ? [...cur] : typeof cur.clone === 'function' ? cur.clone() : {...cur}
                     v[a] = next
-                    this._setNow(c, parents, v)
-                }), () => (value() as any)?.[a], getOrCall(c.stepSize))
-                input.title = String(a)
-                wrap.appendChild(input)
-                return input
+                    this._setNow(c, parents, v, last)
+                })
+                const get = () => (value() as any)?.[a]
+                const step = getOrCall(c.stepSize)
+                const field = this._number(c, setAxis, get, () => step || 1, unit)
+                const axisLabel = axisName(a, i)
+                field.input.title = axisLabel
+                field.input.setAttribute('aria-label', label + ' ' + axisLabel)
+                // the name of the axis: drag it to change the component
+                const axis = document.createElement('span')
+                axis.className = 'ucf-axis'
+                axis.textContent = axisLabel
+                this._numberDrag(c, parents, axis, isDisabled, get, setAxis, field.write, start => step || suitableNumberStep(start, min, max), [min, max], unit)
+                const cell = document.createElement('span')
+                cell.className = 'ucf-vec-cell'
+                cell.appendChild(axis)
+                cell.appendChild(field.input)
+                wrap.appendChild(cell)
+                return field
             })
             row.classList.add('ucf-row-wide')
             row.appendChild(wrap)
-            this._addRow(c, parents, (force) => {
-                const v = value() as any
-                axes.forEach((a, i) => {
-                    if (force || document.activeElement !== inputs[i]) writeValue(inputs[i], fmt(v?.[a]))
-                })
-            })
+            this._unitControl(c, parents, wrap, unit)
+            this._addRow(c, parents, (force) => fields.forEach(f => f.write(force)))
         } else if (kind === 'number' || kind === 'slider') {
             const {min, max, step} = UiConfigMethods.GetBounds(c, kind === 'number')
             const isInt = (this._options.isInteger ?? defaultIsInteger)(c, label)
             const clamp = (n: number) => Math.min(max, Math.max(min, isInt ? Math.round(n) : n))
-            const input = this._number(c, n => this._set(c, parents, clamp(n)), value, getOrCall(c.stepSize))
+            const unit = this._unit(c)
+            const stepSize = getOrCall(c.stepSize)
+            // the arrow keys: the stepSize, else the step of the bounds, else 1 (as the browser's number field)
+            const keyStep = () => stepSize || (isInt ? 1 : Number.isFinite(max - min) ? step : 1)
+            const field = this._number(c, n => this._set(c, parents, clamp(n)), value, keyStep, unit)
             if (kind === 'slider') {
                 const range = document.createElement('input')
                 range.type = 'range'
@@ -1034,27 +1069,12 @@ export class UiConfigForm extends UiConfigRendererBase {
                     writeValue(range, String(value()))
                 })
             }
-            row.appendChild(input)
-            this._addRow(c, parents, (force) => {
-                if (force || document.activeElement !== input) writeValue(input, fmt(value()))
-            })
-            // per pixel: the stepSize of the config (as in Tweakpane), else 1% of the value, and at most 1% of the bounds
-            const scrubStep = isInt ? 0.25 : getOrCall(c.stepSize) || ((v: number) => Math.min(Math.max(0.001, Math.abs(v) * 0.01 || 0.01), (max - min) / 100))
-            // a scrub edits this field: it shows the value also when it has the focus, which the scrub keeps
-            const scrubSet = (n: number) => {
-                this._set(c, parents, clamp(n), false)
-                // after the edit, which can wait for the dispatchMode event
-                this._atDispatch(c, () => writeValue(input, fmt(value())))
-            }
-            // the end of a drag: the final change, and the next edit is a new undo step (also in the first second), after
-            // the moves of the drag, which can wait for the dispatchMode event
-            const scrubEnd = () => {
-                this._end(c, parents)
-                this._atDispatch(c, () => {
-                    if (this._undo) this._undo.time = -Infinity
-                })
-            }
-            this._scrub(name, isDisabled, () => +(value() as any), scrubStep, scrubSet, scrubEnd)
+            row.appendChild(field.input)
+            this._unitControl(c, parents, row, unit)
+            this._addRow(c, parents, field.write)
+            // drag the name: a step per 10 pixels; without a stepSize, a step for the size of the value (and the bounds)
+            const dragStep = (start: number) => isInt ? Math.max(1, stepSize || 1) : stepSize || suitableNumberStep(start, min, max)
+            this._numberDrag(c, parents, name, isDisabled, () => +(value() as any), (n, last) => this._set(c, parents, clamp(n), last), field.write, dragStep, [min, max], unit)
         } else if (kind === 'monitor') {
             const out = document.createElement('span')
             out.className = 'ucf-monitor'
@@ -1087,47 +1107,148 @@ export class UiConfigForm extends UiConfigRendererBase {
     }
 
     /**
-     * A number field. After a committed edit (Enter, the spinner, a blur), it shows the value of the binding, which can
-     * be clamped or rounded, also while it has the focus (after the edit, which can wait for the dispatchMode event).
+     * A number field: a text field that takes a typed value with arithmetic, functions and units (`2*pi`, `1m 20cm`,
+     * see `NumberExpression` in `uiconfig.js/number`), and ArrowUp and ArrowDown (Shift 10x, Alt 0.1x). After a committed
+     * edit (Enter, a key, a blur), it shows the value of the binding, which can be clamped or rounded, also while it has
+     * the focus (after the edit, which can wait for the dispatchMode event).
      * @param c - the config, for its dispatchMode
-     * @param step - the change of the arrow keys and the spinner: the `stepSize` of the config. A typed value off the
-     * step is kept. Without one, the field takes any value and the browser steps by 1.
+     * @param set - sets a value, in the unit of the binding
+     * @param get - the value of the binding
+     * @param step - the change of the arrow keys, in the unit of the binding
+     * @param unit - the unit of the field ({@link _unit})
+     * @returns the field, and the function that shows the value in it (`force`: also while it has the focus)
      */
-    private _number(c: UiObjectConfig, set: (n: number) => void, get: () => any, step?: number) {
+    private _number(c: UiObjectConfig, set: (n: number) => void, get: () => any, step: () => number, unit: () => NumberFieldUnit) {
         const input = document.createElement('input')
-        input.type = 'number'
-        input.step = step && step > 0 ? String(step) : 'any'
+        input.type = 'text'
+        input.inputMode = 'decimal'
+        input.autocomplete = 'off'
+        input.spellcheck = false
+        input.classList.add('ucf-number')
+        const write = (force?: boolean) => {
+            if (!force && document.activeElement === input) return
+            const v = get()
+            writeValue(input, fmt(typeof v === 'number' ? unit().toShown(v) : v))
+        }
+        const commit = (n: number) => {
+            set(unit().fromShown(n))
+            this._atDispatch(c, () => write(true))
+        }
         input.addEventListener('change', () => {
-            const n = parseFloat(input.value)
-            if (isFinite(n)) set(n)
-            this._atDispatch(c, () => input.value = fmt(get()))
+            const u = unit()
+            const n = NumberExpression.Evaluate(input.value, {unit: u.shown, unitType: u.type})
+            if (n !== undefined && isFinite(n)) commit(n)
+            else this._atDispatch(c, () => write(true))
         })
-        return input
+        input.addEventListener('keydown', (e: KeyboardEvent) => {
+            if (input.disabled) return
+            const u = unit()
+            // from what is typed, else the value
+            const typed = NumberExpression.Evaluate(input.value, {unit: u.shown, unitType: u.type})
+            const n = numberKeyStep(e, typed ?? u.toShown(+get()), u.stepToShown(step()))
+            if (n === undefined) return
+            e.preventDefault()
+            commit(n)
+        })
+        return {input, write}
     }
 
     /**
-     * Drag the handle (the name) left or right with the main button to change the number, Shift for 10x
-     * @param step - the change per pixel, or a function of the value at the start of the drag
+     * The unit of a field (its `unit` and `unitType`, in the unit the person picked for the type), read again when one of
+     * them changes
      */
-    private _scrub(handle: HTMLElement, isDisabled: () => boolean, get: () => number, step: number | ((v: number) => number), set: (n: number) => void, end: () => void) {
-        handle.style.cursor = 'ew-resize'
-        handle.addEventListener('pointerdown', e => {
-            if (e.button !== 0 || isDisabled()) return
-            e.preventDefault()
-            handle.setPointerCapture(e.pointerId)
-            const x0 = e.clientX
-            const v0 = get()
-            const perPixel = typeof step === 'function' ? step(v0) : step
-            const move = (ev: PointerEvent) => set(v0 + (ev.clientX - x0) * perPixel * (ev.shiftKey ? 10 : 1))
-            const up = () => {
-                handle.removeEventListener('pointermove', move)
-                handle.removeEventListener('pointerup', up)
-                handle.removeEventListener('pointercancel', up)
-                end()
+    private _unit(c: UiObjectConfig): () => NumberFieldUnit {
+        let key: string | undefined
+        let u: NumberFieldUnit
+        if (c.unit !== undefined && !this._offUnits) {
+            // another pick: the fields show their values in it
+            this._offUnits = NumberUnitPreferences.Subscribe(() => {
+                this._unitVersion++
+                this.refresh(true)
+            })
+        }
+        return () => {
+            const unit = getOrCall(c.unit)
+            const type = getOrCall(c.unitType)
+            const k = unit + '|' + type + '|' + this._unitVersion
+            if (k !== key) {
+                key = k
+                u = numberFieldUnit(unit, type)
             }
-            handle.addEventListener('pointermove', move)
-            handle.addEventListener('pointerup', up)
-            handle.addEventListener('pointercancel', up)
+            return u
+        }
+    }
+
+    /**
+     * The unit after a number or a vector field, for a config with a `unit`: the person picks the unit to show the
+     * values of its type in (all the fields of that type, kept for the next visit). A unit that is not in `numberUnits`
+     * is shown as it is.
+     */
+    private _unitControl(c: UiObjectConfig, parents: UiObjectConfig[], host: HTMLElement, unit: () => NumberFieldUnit) {
+        if (c.unit === undefined) return
+        const sel = document.createElement('select')
+        sel.className = 'ucf-unit'
+        sel.setAttribute('aria-label', 'Unit')
+        sel.addEventListener('change', () => {
+            const u = unit()
+            if (u.type && sel.value) NumberUnitPreferences.Set(u.type, sel.value)
+        })
+        host.appendChild(sel)
+        let drawn: NumberFieldUnit | undefined
+        this._addRow(c, parents, () => {
+            const u = unit()
+            if (u === drawn) return
+            drawn = u
+            while (sel.lastChild) sel.lastChild.remove()
+            const choices = u.choices.length ? u.choices : [{id: '', name: u.symbol ?? '', symbol: u.symbol ?? ''}]
+            for (const ch of choices) {
+                const o = document.createElement('option')
+                o.value = ch.id
+                o.textContent = ch.symbol
+                o.title = ch.name
+                sel.appendChild(o)
+            }
+            sel.value = u.choices.length ? u.shown ?? '' : ''
+            sel.title = u.choices.find(ch => ch.id === u.shown)?.name ?? u.symbol ?? ''
+            // nothing to pick: the unit as a label
+            sel.classList.toggle('ucf-unit-fixed', u.choices.length < 2)
+            sel.hidden = !u.symbol
+        })
+    }
+
+    /**
+     * Drag the handle (a name) left or right with the main button to change the number: endless (the pointer is locked
+     * and the cursor wraps at the window edges), Shift 10x, Alt 0.1x, Escape restores the value. One undo step per drag.
+     * @param set - sets a value in the unit of the binding; `last` at the end of the drag
+     * @param write - shows the value in the field (which can have the focus)
+     * @param step - a step per 10 pixels, in the unit of the binding, from the value at the start
+     */
+    private _numberDrag(c: UiObjectConfig, parents: UiObjectConfig[], handle: HTMLElement, isDisabled: () => boolean, get: () => number,
+        set: (n: number, last: boolean) => void, write: (force?: boolean) => void, step: (start: number) => number,
+        bounds: [number, number], unit: () => NumberFieldUnit) {
+        handle.style.cursor = 'ew-resize'
+        attachNumberDrag(handle, {
+            get: () => unit().toShown(+get()),
+            set: (v, last) => {
+                // the moves are not the final change (last: false); the end is
+                set(unit().fromShown(v), false)
+                // a drag edits this field: it shows the value also when it has the focus, after the edit, which can wait
+                // for the dispatchMode event
+                this._atDispatch(c, () => write(true))
+                if (!last) return
+                // the end of a drag: the final change, and the next edit is a new undo step (also in the first second),
+                // after the moves of the drag
+                this._end(c, parents)
+                this._atDispatch(c, () => {
+                    if (this._undo) this._undo.time = -Infinity
+                })
+            },
+            step: start => unit().stepToShown(step(unit().fromShown(start))),
+            bounds: () => {
+                const u = unit()
+                return [u.toShown(bounds[0]), u.toShown(bounds[1])]
+            },
+            disabled: isDisabled,
         })
     }
 }
@@ -1194,14 +1315,19 @@ function numberText(n: number) {
     return Number.isInteger(n) ? String(n) : Math.abs(n) >= 1000 ? String(Math.round(n)) : String(+n.toPrecision(4))
 }
 
-/** The value of a field on its button in a bar, or of a monitor: a number, a colour, a vector, a text */
-function valueText(v: any): string {
+/**
+ * The value of a field on its button in a bar, or of a monitor: a number, a colour, a vector, a text. Numbers in the
+ * unit that the field shows, with its symbol.
+ */
+function valueText(v: any, unit?: NumberFieldUnit): string {
     if (v === undefined || v === null) return ''
-    if (typeof v === 'number') return numberText(v)
+    const symbol = unit?.symbol ? (/^[°'"]/.test(unit.symbol) ? '' : ' ') + unit.symbol : ''
+    const num = (n: number) => numberText(unit ? unit.toShown(n) : n)
+    if (typeof v === 'number') return num(v) + symbol
     if (isColorLike(v)) return colorHex(v)
     if (typeof v === 'object') {
         const parts = Array.isArray(v) ? v : ['x', 'y', 'z', 'w'].filter(a => typeof v[a] === 'number').map(a => v[a])
-        return parts.map((n: any) => typeof n === 'number' ? numberText(n) : String(n)).join(', ')
+        return parts.map((n: any) => typeof n === 'number' ? num(n) : String(n)).join(', ') + symbol
     }
     return String(v)
 }
@@ -1228,6 +1354,11 @@ function callOnChange(config: UiObjectConfig, ev: ChangeEvent) {
     // called on the config, as `UiConfigMethods.DispatchOnChangeSync` calls it (a method-style onChange that uses `this`)
     if (typeof on === 'function') on.call(config, ev)
     else if (Array.isArray(on)) on.flat().forEach(f => typeof f === 'function' && f(ev))
+}
+
+/** The name of a component of a vector: X, Y, Z, W for the first four, else its index */
+function axisName(a: string | number, i: number) {
+    return typeof a === 'string' ? a.toUpperCase() : i < 4 ? 'XYZW'[i] : String(i)
 }
 
 /** Sets the value of a field only when it changes: no DOM write (and no new style or layout) for the same value */
