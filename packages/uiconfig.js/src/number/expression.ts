@@ -145,6 +145,8 @@ function evaluateNode(node: jsep.Expression, units: NumberExpressionUnits): numb
  * `2k`, `3M`, `1b`, and units of the field's type: `2.5cm` or `1m 20cm` in a distance field, `45deg` or `45°` in an angle
  * field. Nothing else can be reached (no properties, no globals). Parsed with jsep.
  *
+ * A number with a decimal comma alone is a decimal: `1,5` is 1.5.
+ *
  * `^` and `**` are powers, done before a sign (`-2^2` is -4) and from the right (`2^3^2` is 2^9). jsep's own settings are
  * used: a change to them (`jsep.addBinaryOp`) changes what parses here as well.
  *
@@ -154,8 +156,10 @@ function evaluateNode(node: jsep.Expression, units: NumberExpressionUnits): numb
  * @returns the value in `units.unit`, or undefined when the text is not a valid value
  */
 export function evaluateNumberExpression(text: string, units: NumberExpressionUnits = {}): number | undefined {
-    const trimmed = text.trim()
+    let trimmed = text.trim()
     if (!trimmed) return undefined
+    // a number with a decimal comma, as typed in many locales: 1,5 is 1.5 (a comma elsewhere separates arguments)
+    if (/^[+-]?\d+,\d+$/.test(trimmed)) trimmed = trimmed.replace(',', '.')
     const plain = Number(trimmed)
     if (Number.isFinite(plain) && /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(trimmed)) return plain
     try {

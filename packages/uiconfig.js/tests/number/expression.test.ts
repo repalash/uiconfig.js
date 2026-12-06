@@ -18,6 +18,10 @@ describe('evaluateNumberExpression', () => {
         expect(ev('.5')).toBe(0.5)
         expect(ev('1e3')).toBe(1000)
         expect(ev('2.5E-2')).toBe(0.025)
+        expect(ev('1,5')).toBe(1.5) // a decimal comma
+        expect(ev('-0,25')).toBe(-0.25)
+        expect(ev('max(1,5)')).toBe(5)
+        expect(ev('1,5,2')).toBeUndefined()
     })
     test('empty and invalid text', () => {
         expect(ev('')).toBeUndefined()
