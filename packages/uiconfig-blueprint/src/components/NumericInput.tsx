@@ -44,7 +44,7 @@ import {
     parseStringToStringNumber,
     sanitizeNumericInput,
     toLocaleString,
-} from "@blueprintjs/core/src/components/forms/numericInputUtils";
+} from "./numericInputUtils";
 import {InputGroup2} from "../bpComponents/InputGroup2";
 
 export interface NumericInputProps extends InputSharedProps {

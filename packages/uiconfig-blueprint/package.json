@@ -60,7 +60,8 @@
     "docs": "typedoc ./src/index.ts",
     "serve-docs": "ws -d docs -p 8080",
     "prepack": "npm run build && npm run docs",
-    "lint": "eslint src --fix"
+    "lint": "eslint src --fix",
+    "test": "vitest run"
   },
   "clean-package": {
     "remove": [
