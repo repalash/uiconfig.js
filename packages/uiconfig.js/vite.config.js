@@ -35,9 +35,10 @@ export default defineConfig(({mode}) => {
                 buildDelay: 1000,
             } : null,
             lib: {
-                // the ES modules: the core (dist/index.mjs) and the plain-DOM form `uiconfig.js/dom` (dist/dom.mjs, which
-                // imports the core from ./index.mjs). The UMD and CommonJS bundles are the core only.
-                entry: umd ? 'src/index.ts' : {index: 'src/index.ts', dom: 'src/dom/index.ts'},
+                // the ES modules: the core (dist/index.mjs), the plain-DOM form `uiconfig.js/dom` (dist/dom.mjs, which
+                // imports the core from ./index.mjs) and the number inputs `uiconfig.js/number` (dist/number.mjs: typed
+                // expressions, units, drag). The UMD and CommonJS bundles are the core only.
+                entry: umd ? 'src/index.ts' : {index: 'src/index.ts', dom: 'src/dom/index.ts', number: 'src/number/index.ts'},
                 formats: umd ? ['umd', 'cjs'] : ['es'],
                 name: name,
                 fileName: (format, entryName) => umd ?

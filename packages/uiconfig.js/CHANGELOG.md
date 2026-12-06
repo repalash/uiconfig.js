@@ -3,6 +3,12 @@
 uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators/zod schema etc
 
 ## [Unreleased]
+- `uiconfig.js/number`, a new entry: what the renderers share for numeric inputs (number, slider, vector).
+  - `evaluateNumberExpression(text, units?)` (and `NumberExpression.Evaluate`, which the renderers call; replace it to use another evaluator): the value of a typed text, parsed with jsep (a new dependency, 3.5 kB gzipped, used only by this entry). It handles arithmetic with precedence, `^` as a power, parentheses, the constants (`pi`, `tau`, `e`, ...; `NumberExpression.Constants`), the functions (`sqrt`, `sin`, `clamp`, `lerp`, ...; `NumberExpression.Functions`), `2k`, `3M` and `1b`, and the units of the field's type: `2.5cm` or `1m 20cm` in a distance field, `45deg` or `45°` in an angle field. Nothing else is reachable: no properties, no globals.
+  - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.
+  - `NumberUnitPreferences`: the unit that each type is shown in, as the person picked it, kept in `localStorage`. `ShownUnit(unit, type)`, `Set(type, id)`, `Subscribe(listener)`.
+  - `attachNumberDrag(handle, options)`: drag a handle left or right to change a value. A mouse drag locks the pointer and draws a cursor that wraps at the window edges, so the drag never stops; touch and Safari use a plain drag. Shift moves 10x and Alt 0.1x, Escape restores the start value, and a drag is one undo step. `startPointerDrag` is the drag alone.
+- `unit` and `unitType` in `UiObjectConfig`: the unit of a numeric value as the property stores it (`'m'`, `'rad'`, ...), for renderers that show it in a unit the person picks.
 - Fix, `uiconfig.js/dom`: a refresh does not read the fields of a hidden config (or of a hidden folder), whose value can be missing then (a field hidden while there is no object to edit); they update when they show. Before, a field shown and then hidden again sent an error to `onError` on each refresh.
 
 ## v0.5.2
