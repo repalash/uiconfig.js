@@ -190,7 +190,7 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
     }
     protected abstract _refreshUiConfigObject(config: UiObjectConfig): void
 
-    private _flattenUiConfig(uiC: UiObjectConfig, list?: UiObjectConfig[]) {
+    private _flattenUiConfig(uiC: UiObjectConfig, list?: UiObjectConfig[]): UiObjectConfig[] {
         list = list ?? []
         if (!uiC || !uiC.uiRef) return list
         list.push(uiC)

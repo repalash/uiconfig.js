@@ -49,4 +49,19 @@ describe('deep refresh and children from functions', () => {
         expect(r.refreshed).toEqual([folder, a])
         expect(calls).toBe(0)
     })
+
+    test('children replaced by an array after a function gave them: the refresh walks the array', () => {
+        const r = new TestRenderer()
+        const old = drawn({type: 'number', label: 'old'}), next = drawn({type: 'number', label: 'next'})
+        const folder: UiObjectConfig = drawn({type: 'folder', label: 'f', children: [() => [old]]})
+        UiConfigMethods.GetChildren(folder)
+        folder.children = [next]
+        // before any renderer resolves the folder again
+        r.addToRefreshQueue('postFrame', folder, true, 0)
+        r.refreshQueue('postFrame')
+        expect(r.refreshed).toEqual([folder, next])
+        // and after: nothing kept from the function
+        UiConfigMethods.GetChildren(folder)
+        expect(UiConfigMethods.GetResolvedChildren(folder)).toBeUndefined()
+    })
 })
