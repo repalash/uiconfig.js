@@ -330,20 +330,15 @@ export class UiConfigMethods {
 
     static GetChildren(config: UiObjectConfig): UiObjectConfig[] {
         const children = (getOrCall(config.children, config) ?? []).map(v => getOrCall(v, config)).flat(2).filter(v => v) as UiObjectConfig[]
-        // children given by a function: what it gave is what renderers draw, so a deep refresh walks these (it does not
-        // call the functions again: they may be slow, or make new configs that are not drawn)
-        // children given directly now (a function replaced by an array): nothing kept, a deep refresh walks the array
         if (hasFunctionChildren(config)) resolvedChildren.set(config, children)
         else resolvedChildren.delete(config)
         return children
     }
 
     /**
-     * The children of a config as {@link GetChildren} last resolved them, when some come from a function (what the
-     * renderers drew); undefined when the children are all given directly.
+     * The children as {@link GetChildren} last resolved them, when some come from a function; otherwise undefined.
      */
     static GetResolvedChildren(config: UiObjectConfig): UiObjectConfig[] | undefined {
-        // only while some children still come from a function: an array set since is walked as it is
         return hasFunctionChildren(config) ? resolvedChildren.get(config) : undefined
     }
 

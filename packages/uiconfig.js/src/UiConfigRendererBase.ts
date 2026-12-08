@@ -194,7 +194,6 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
         list = list ?? []
         if (!uiC || !uiC.uiRef) return list
         list.push(uiC)
-        // children from a function: the ones it gave when they were drawn (GetChildren keeps them), not a new call
         const resolved = UiConfigMethods.GetResolvedChildren(uiC)
         if (resolved) {
             for (const value of resolved) list = this._flattenUiConfig(value, list)
@@ -202,7 +201,7 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
         }
         if (typeof uiC.children === 'function') return list // not drawn yet
         uiC.children?.forEach(value => {
-            if (typeof value === 'function') return // not drawn yet (GetChildren has not resolved it)
+            if (typeof value === 'function') return // not drawn yet
             if (!value) return
             if (Array.isArray(value)) value.forEach(v1 => list = this._flattenUiConfig(v1, list))
             else list = this._flattenUiConfig(value, list)
