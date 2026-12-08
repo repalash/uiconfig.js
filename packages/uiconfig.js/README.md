@@ -716,6 +716,32 @@ NumberUnitPreferences.Set('distance', 'cm') // what the person would pick
 
 An ES module (`dist/number.mjs`, with jsep as a dependency); it is not in the UMD and CommonJS bundles of the core.
 
+## An agent renderer: `uiconfig.js/agent`
+
+`UiConfigRendererAgent` is a renderer for an AI agent (Claude, for example). It draws nothing; the agent reads and
+changes the settings with its helpers, from a script, as a person does in a panel: change handlers run, and the undo
+manager records each change. Give it the undo manager of the app's panel, and the person and the agent share one
+history.
+
+```ts
+import {UiConfigRendererAgent} from 'uiconfig.js/agent'
+
+const agent = new UiConfigRendererAgent(undoManager)
+agent.appendChild(material.uiConfig)
+
+agent.outline('', 2)            // physical-material/rough-metal/roughness · roughness: 0.4 (slider, 0…1) ...
+agent.find('rough')             // the settings whose label or path has the words
+await agent.set({'physical-material/rough-metal/roughness': 0.1, 'physical-material/color': '#ffd700'})
+agent.history()                 // #0 physical-material/rough-metal/roughness: 0.4 → 0.1 (by agent) ...
+await agent.undo()
+agent.changes()                 // what the person changed since the agent's last turn (seen())
+agent.help()                    // every helper, from agentHelperDocs
+```
+
+Settings are addressed by paths of label slugs. The renderer keeps no copy of the tree: each call reads the live
+configs. What it keeps is what the agent last saw, so `changes()` can report what changed since: refreshes and undo
+steps tell which settings may have changed, and only those the agent saw (or that an undo step records) are reported.
+
 ## Integration with three.js
 
 If supported in the renderer(like in tweakpane) the three.js objects will work out of the box for Color and Vector2,

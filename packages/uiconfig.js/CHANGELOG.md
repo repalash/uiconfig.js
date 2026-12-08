@@ -3,6 +3,12 @@
 uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators/zod schema etc
 
 ## [Unreleased]
+- `uiconfig.js/agent`, a new entry: `UiConfigRendererAgent`, a renderer for an AI agent. It draws no UI: an agent's scripts call its helpers to read and change the settings as a panel does.
+  - `outline(path?, depth)`, `find(query)`, `get(path)`, `info(path)`: the settings, addressed by paths of label slugs (`diamond/dispersion`), one line each with the value, type, bounds, unit and options. Hidden settings are left out of the lists, and still answer by their path.
+  - `set(path, value)` or `set({path: value})`: through `UiConfigMethods.setValue`, so change handlers run and the undo manager records it. A color takes `"#rrggbb"`, a vector `[x, y, z]`, a dropdown an option's label or value; a value of the wrong type is refused. `press(path)` presses a button.
+  - `history()`, `undo(n)`, `redo(n)`: the undo steps, by the agent or the person (pass the app's undo manager so both share one).
+  - `changes()` and `seen()`: what changed since the agent's last turn, from the values it saw (refreshes and undo steps tell which settings may have changed); many changes as counts per folder.
+  - `help()` and `agentHelperDocs`: the helpers, from one list, for an agent and for an app's tool descriptions.
 - `uiconfig.js/number`, a new entry: what the renderers share for numeric inputs (number, slider, vector).
   - `evaluateNumberExpression(text, units?)` (and `NumberExpression.Evaluate`, which the renderers call; replace it to use another evaluator): the value of a typed text, parsed with jsep (a new dependency, 3.5 kB gzipped, used only by this entry). It handles arithmetic with precedence, `^` as a power, parentheses, the constants (`pi`, `tau`, `e`, ...; `NumberExpression.Constants`), the functions (`sqrt`, `sin`, `clamp`, `lerp`, ...; `NumberExpression.Functions`), `2k`, `3M` and `1b`, and the units of the field's type: `2.5cm` or `1m 20cm` in a distance field, `45deg` or `45°` in an angle field. Nothing else is reachable: no properties, no globals.
   - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.
