@@ -738,6 +738,20 @@ agent.changes()                 // what the person changed since the agent's las
 agent.help()                    // every helper, from agentHelperDocs
 ```
 
+An app adds its own helpers, and gives the agent tools in MCP's shape (for an MCP server, or the tools of an MCP App's
+page). Scripts are off by default (`codeMode`): the agent then calls one helper at a time. Turn them on where an agent
+may run any code in the app:
+
+```ts
+agent.addHelper({name: 'render', signature: 'render(size = 1024): image', description: 'A render of the view, as an image.'},
+    async(size = 1024) => ({type: 'image', data: await renderBase64(size), mimeType: 'image/jpeg'}))
+agent.codeMode = true                    // ui_script: JavaScript with h (the helpers) and the scope
+agent.scope = {viewer}
+agent.tools()                            // [{name: 'ui_script', description, inputSchema}] (ui_call without codeMode)
+await agent.callTool('ui_script', {code: `await h.set('physical-material/color', '#ffd700'); return h.render()`})
+// {content: [{type: 'text', text: ...what changed since the last call}, {type: 'image', data, mimeType}]}
+```
+
 Settings are addressed by paths of label slugs. The renderer keeps no copy of the tree: each call reads the live
 configs. What it keeps is what the agent last saw, so `changes()` can report what changed since: refreshes and undo
 steps tell which settings may have changed, and only those the agent saw (or that an undo step records) are reported.

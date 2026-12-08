@@ -154,6 +154,58 @@ describe('UiConfigRendererAgent', () => {
         expect(agentHelperDocs.map(d => d.name)).toContain('changes')
     })
 
+    test('app helpers: help lists them, call and scripts reach them; built-in names are taken', async() => {
+        const {agent} = scene()
+        const render = vi.fn(async(size = 512) => ({type: 'image', data: 'AAAA', mimeType: 'image/jpeg', size}))
+        agent.addHelper({name: 'render', signature: 'render(size = 512): image', description: 'A render of the view.'}, render)
+        expect(agent.help('render')).toBe('render(size = 512): image\n  A render of the view.')
+        expect(agent.help()).toContain('render(size = 512)')
+        expect(await agent.call('render', [256])).toMatchObject({type: 'image', size: 256})
+        await expect(agent.call('nope')).rejects.toThrow(/no helper "nope"/)
+        expect(() => agent.addHelper({name: 'set', signature: '', description: ''}, () => 0)).toThrow(/built-in/)
+        agent.removeHelper('render')
+        expect(agent.help()).not.toContain('render(')
+    })
+
+    test('code mode off (the default): no scripts; one tool that calls a helper', async() => {
+        const {agent, diamond} = scene()
+        expect(agent.codeMode).toBe(false)
+        await expect(agent.run('return 1')).rejects.toThrow(/scripts are off/)
+        const tools = agent.tools()
+        expect(tools.map(t => t.name)).toEqual(['ui_call'])
+        expect(tools[0].description).toContain('set(path: string, value: any)')
+        expect(tools[0].inputSchema.properties.helper).toMatchObject({enum: expect.arrayContaining(['outline', 'set', 'undo', 'redo'])})
+        const r = await agent.callTool('ui_call', {helper: 'set', args: ['scene/diamond/dispersion', 0.07]})
+        expect(r.isError).toBeUndefined()
+        expect(r.content[0].type === 'text' && r.content[0].text).toContain('0.02 → 0.07')
+        expect(diamond.dispersion).toBe(0.07)
+        expect((await agent.callTool('ui_script', {code: 'return 1'})).isError).toBe(true)
+        expect((await agent.callTool('ui_call', {helper: 'nope'})).isError).toBe(true)
+    })
+
+    test('code mode on: a script with h and the scope; images as image blocks; what changed comes first', async() => {
+        const {agent, root, diamond} = scene()
+        agent.codeMode = true
+        agent.scope = {viewer: {name: 'v1'}}
+        agent.addHelper({name: 'render', signature: 'render(): image', description: 'A render.'}, () => ({type: 'image', data: 'AAAA', mimeType: 'image/jpeg'}))
+        expect(agent.tools().map(t => t.name)).toEqual(['ui_script'])
+        expect(agent.tools()[0].description).toContain('viewer are in scope')
+        const r = await agent.callTool('ui_script', {code: `await h.set('scene/diamond/dispersion', 0.08); return [viewer.name, h.get('scene/diamond/dispersion'), h.render()]`})
+        expect(r.content).toEqual([{type: 'text', text: '[\n "v1",\n 0.08\n]'}, {type: 'image', data: 'AAAA', mimeType: 'image/jpeg'}])
+        expect(diamond.dispersion).toBe(0.08)
+        // the person changes something between two calls: the next result starts with it
+        diamond.ior = 2.6
+        ;((root.children![0] as UiObjectConfig).children![1] as UiObjectConfig).uiRefresh?.()
+        agent.get('scene/diamond/ior') // seen earlier by the agent? not yet: read now, so it is known
+        diamond.ior = 2.7
+        ;((root.children![0] as UiObjectConfig).children![1] as UiObjectConfig).uiRefresh?.()
+        const r2 = await agent.callTool('ui_script', {code: 'return 1'})
+        expect(r2.content[0]).toEqual({type: 'text', text: 'Changed since your last turn:\n- scene/diamond/ior: 2.6 → 2.7'})
+        expect(r2.content[1]).toEqual({type: 'text', text: '1'})
+        const bad = await agent.callTool('ui_script', {code: 'throw new Error("boom")'})
+        expect(bad).toEqual({content: [{type: 'text', text: 'boom'}], isError: true})
+    })
+
     test('agentValueText', () => {
         expect(agentValueText(0.123456)).toBe('0.1235')
         expect(agentValueText(new Color(0, 0, 1))).toBe('#0000ff')

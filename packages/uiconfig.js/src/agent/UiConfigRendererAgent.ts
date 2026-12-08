@@ -37,6 +37,22 @@ interface Node {
     config: UiObjectConfig
 }
 
+/** A tool, as an MCP server or an MCP App lists it ({@link UiConfigRendererAgent.tools}) */
+export interface AgentTool {
+    name: string
+    description: string
+    inputSchema: {type: 'object', properties: Record<string, unknown>, required?: string[]}
+}
+
+/** A block of a tool's result: text, or an image (base64), as MCP has them; a helper may return them as they are */
+export type AgentContent = {type: 'text', text: string} | {type: 'image', data: string, mimeType: string}
+
+/** A tool's result, as MCP has it ({@link UiConfigRendererAgent.callTool}) */
+export interface AgentToolResult {
+    content: AgentContent[]
+    isError?: boolean
+}
+
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item'
 
 /** A value as short text: numbers to 4 significant digits, colors as #rrggbb, vectors as [x, y, z] */
@@ -58,9 +74,38 @@ export function agentValueText(v: any): string {
     }
 }
 
+/** A helper of the app: its doc and its function */
+interface AppHelper {doc: AgentHelperDoc, fn: AgentHelperFn}
+/** A helper's function: any arguments, any result (an image block shows as an image) */
+export type AgentHelperFn = (...args: any[]) => unknown
+
+const isImage = (v: any): v is AgentContent => !!v && v.type === 'image' && typeof v.data === 'string'
+
+const jsonText = (v: unknown) => {
+    if (typeof v === 'string') return v
+    try {
+        return JSON.stringify(v, null, 1) ?? String(v)
+    } catch {
+        return String(v)
+    }
+}
+
+/** A helper's or a script's result as content: its image blocks as images, the rest as text */
+function resultContent(value: unknown): AgentContent[] {
+    const list: unknown[] = Array.isArray(value) ? value : [value]
+    const images = list.filter(isImage)
+    const rest = list.filter(v => !isImage(v) && v !== undefined)
+    const text = !rest.length ? '' : jsonText(Array.isArray(value) ? rest : rest[0])
+    const out: AgentContent[] = text || !images.length ? [{type: 'text', text: text || 'done'}] : []
+    return [...out, ...images]
+}
+
 /**
- * A uiconfig renderer for an AI agent: it draws no UI, and gives the agent's scripts helpers that read and change the
- * settings as a panel does (`outline`, `find`, `get`, `set`, `press`, `history`, `undo`, …, {@link agentHelperDocs}).
+ * A uiconfig renderer for an AI agent: it draws no UI, and gives the agent helpers that read and change the settings as
+ * a panel does (`outline`, `find`, `get`, `set`, `press`, `history`, `undo`, …, {@link agentHelperDocs}). An app adds
+ * its own ({@link addHelper}: a render, an export), and gives them to the agent as tools ({@link tools},
+ * {@link callTool}): one tool that calls a helper, or, with {@link codeMode}, one that runs a script with the helpers
+ * in scope.
  * A change goes through {@link UiConfigMethods}, so change handlers run and the undo manager records it: pass the
  * undo manager of the app (the one its panels use) so the person and the agent share one history.
  *
@@ -77,6 +122,17 @@ export function agentValueText(v: any): string {
  */
 export class UiConfigRendererAgent extends UiConfigRendererBase {
     readonly roots: UiObjectConfig[] = []
+    /**
+     * Whether the agent may run scripts ({@link run}, the `script` tool): JavaScript in the app, with the helpers as `h`
+     * and the {@link scope}. Off by default: an app turns it on where an agent may run any code in it. Off, the agent
+     * calls one helper at a time (the `call` tool).
+     */
+    codeMode = false
+    /** What a script sees next to `h`, with {@link codeMode}: `{viewer, THREE}`, for example */
+    scope: Record<string, unknown> = {}
+    /** The names of the two tools ({@link tools}) */
+    toolNames = {call: 'ui_call', script: 'ui_script'}
+    private _appHelpers = new Map<string, AppHelper>()
     private _baseline = new Map<UiObjectConfig, string>()
     private _marked = new Set<UiObjectConfig>()
     private _agentSteps = new WeakSet<object>()
@@ -98,6 +154,93 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (i < 0) return
         this.roots.splice(i, 1)
         this.disposeUiConfig(config)
+    }
+
+    // ---- helpers and tools ----
+
+    /** Adds a helper of the app (a render, an export…): `help()` lists it, `call` and scripts reach it as `h.<name>` */
+    addHelper(doc: AgentHelperDoc, fn: AgentHelperFn) {
+        if (agentHelperDocs.some(d => d.name === doc.name)) throw new Error(`"${doc.name}" is a built-in helper`)
+        this._appHelpers.set(doc.name, {doc, fn})
+    }
+
+    removeHelper(name: string) {
+        this._appHelpers.delete(name)
+    }
+
+    /** Every helper's doc: the built-in ones, then the app's */
+    get helperDocs(): AgentHelperDoc[] {
+        return [...agentHelperDocs, ...[...this._appHelpers.values()].map(h => h.doc)]
+    }
+
+    /** The helpers as functions, as a script gets them (`h`) */
+    get helpers(): Record<string, AgentHelperFn> {
+        const h: Record<string, AgentHelperFn> = {}
+        for (const d of agentHelperDocs) h[d.name] = (this as any)[d.name].bind(this)
+        h.redo = this.redo.bind(this)
+        for (const [name, {fn}] of this._appHelpers) h[name] = fn
+        return h
+    }
+
+    /** Calls one helper by its name */
+    async call(name: string, args: unknown[] = []): Promise<unknown> {
+        const fn = this.helpers[name]
+        if (!fn) throw new Error(`no helper "${name}": ${Object.keys(this.helpers).join(', ')}`)
+        return fn(...args)
+    }
+
+    /** Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs {@link codeMode} */
+    async run(code: string): Promise<unknown> {
+        if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
+        const names = Object.keys(this.scope).filter(k => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'h')
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        const fn = new Function('h', ...names, `"use strict"; return (async () => {\n${code}\n})()`) as (...a: unknown[]) => Promise<unknown>
+        return fn(this.helpers, ...names.map(k => this.scope[k]))
+    }
+
+    /** The tools to give the agent: `ui_script` with {@link codeMode}, else `ui_call` ({@link toolNames}) */
+    tools(): AgentTool[] {
+        const docs = this.helperDocs.map(d => '- ' + d.signature + ': ' + d.description).join('\n')
+        if (this.codeMode) {
+            const scope = Object.keys(this.scope)
+            return [{
+                name: this.toolNames.script,
+                description: 'Run JavaScript in the app: the body of an async function. `h` has the helpers' +
+                    (scope.length ? `, and ${scope.join(', ')} are in scope` : '') + '. Return a value to see it ' +
+                    '(an image block {type: "image", data, mimeType} shows as an image). Each result starts with what changed ' +
+                    'since your last call. Helpers:\n' + docs,
+                inputSchema: {type: 'object', properties: {code: {type: 'string', description: 'the script'}}, required: ['code']},
+            }]
+        }
+        return [{
+            name: this.toolNames.call,
+            description: 'Call one helper of the app\'s settings, with its arguments in order. Each result starts with what ' +
+                'changed since your last call. Helpers:\n' + docs,
+            inputSchema: {type: 'object', properties: {
+                helper: {type: 'string', enum: Object.keys(this.helpers)},
+                args: {type: 'array', description: 'the arguments, in order'},
+            }, required: ['helper']},
+        }]
+    }
+
+    /**
+     * Answers a call of one of {@link tools}: what changed since the last call (then {@link seen}), and the result as
+     * text, with the image blocks the result holds as images.
+     */
+    async callTool(name: string, args: Record<string, any> = {}): Promise<AgentToolResult> {
+        const changed = this.changes()
+        this.seen()
+        const head: AgentContent[] = changed.startsWith('No changes') ? [] : [{type: 'text', text: changed}]
+        try {
+            let value: unknown
+            if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''))
+            else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
+            else throw new Error(`no tool "${name}"`)
+            this.seen() // what the agent did, it knows
+            return {content: [...head, ...resultContent(value)]}
+        } catch (e: any) {
+            return {content: [...head, {type: 'text', text: String(e?.message ?? e)}], isError: true}
+        }
     }
 
     // ---- the tree ----
@@ -327,7 +470,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     help(name?: string): string {
-        const docs = name ? agentHelperDocs.filter(d => d.name === name) : agentHelperDocs
+        const docs = name ? this.helperDocs.filter(d => d.name === name) : this.helperDocs
         return docs.map(d => `${d.signature}\n  ${d.description}`).join('\n') || `no helper "${name}"`
     }
 
