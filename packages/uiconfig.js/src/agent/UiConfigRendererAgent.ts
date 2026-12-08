@@ -1,0 +1,605 @@
+import {getOrCall, JSUndoManager} from 'ts-browser-helpers'
+import {UiConfigRendererBase} from '../UiConfigRendererBase'
+import {UiConfigMethods} from '../UiConfigMethods'
+import {UiObjectConfig, UiRefreshListener} from '../types'
+import {SetValueCommand} from '../undo_commands'
+
+/** An undo step as the agent reads it: a set-value step of uiconfig, or any other command */
+type Step = Partial<SetValueCommand> & {label?: string}
+
+/** A helper of {@link UiConfigRendererAgent}, as an agent reads about it ({@link UiConfigRendererAgent.help}) */
+export interface AgentHelperDoc {
+    name: string
+    signature: string
+    description: string
+}
+
+/**
+ * The helpers that an agent's scripts call, written once: {@link UiConfigRendererAgent.help} prints them, and an app
+ * can put the same text in its tool descriptions.
+ */
+export const agentHelperDocs: AgentHelperDoc[] = [
+    {name: 'outline', signature: 'outline(path?: string, depth = 1): string', description: 'The settings under a folder (all roots without a path), one per line: path · label: value (type, bounds, unit). Folders deeper than depth show only their size.'},
+    {name: 'find', signature: 'find(query: string, limit = 20): string', description: 'The settings whose label or path contains every word of the query, as outline lines.'},
+    {name: 'get', signature: 'get(path: string): any', description: 'The value of a setting (a copy).'},
+    {name: 'set', signature: 'set(path: string, value: any) | set({[path]: value}): Promise<string[]>', description: 'Changes settings as the panel does: change handlers run, undo records it. A color takes "#rrggbb", a vector [x, y, z], a dropdown an option\'s label or value. One result line per setting.'},
+    {name: 'press', signature: 'press(path: string): Promise<void>', description: 'Presses a button.'},
+    {name: 'info', signature: 'info(path: string): object', description: 'All about one setting: path, label, type, value, bounds, step, unit, options, readOnly, hidden.'},
+    {name: 'changes', signature: 'changes(limit = 8): string', description: 'What changed since the last seen(): each setting from → to, by the agent or the person; many changes as counts per folder and the undo steps.'},
+    {name: 'seen', signature: 'seen(): void', description: 'Marks the current values as known (called at each turn): changes() then reports only what changes after.'},
+    {name: 'history', signature: 'history(limit = 10): string', description: 'The last undo steps, newest last: what changed, from → to, by whom; undone steps marked.'},
+    {name: 'undo', signature: 'undo(n = 1) / redo(n = 1): Promise<string[]>', description: 'Undoes or redoes steps, the person\'s and the agent\'s alike; one line per step.'},
+    {name: 'help', signature: 'help(name?: string): string', description: 'This list, or one helper.'},
+]
+
+interface Node {
+    path: string
+    config: UiObjectConfig
+}
+
+/** A tool, as an MCP server or an MCP App lists it ({@link UiConfigRendererAgent.tools}) */
+export interface AgentTool {
+    name: string
+    description: string
+    inputSchema: {type: 'object', properties: Record<string, unknown>, required?: string[]}
+}
+
+/** A block of a tool's result: text, or an image (base64), as MCP has them; a helper may return them as they are */
+export type AgentContent = {type: 'text', text: string} | {type: 'image', data: string, mimeType: string}
+
+/** What a person decided about a script ({@link UiConfigRendererAgent.approveScript}) */
+export interface AgentScriptDecision {
+    run: boolean
+    /** For the agent: why not, or what to do instead */
+    note?: string
+    /** The script as the person edited it: this one runs, and the agent is told */
+    code?: string
+}
+
+/** A tool's result, as MCP has it ({@link UiConfigRendererAgent.callTool}) */
+export interface AgentToolResult {
+    content: AgentContent[]
+    isError?: boolean
+}
+
+const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item'
+
+/** A value as short text: numbers to 4 significant digits, colors as #rrggbb, vectors as [x, y, z] */
+export function agentValueText(v: any): string {
+    if (v === undefined) return '—'
+    if (v === null) return 'null'
+    if (typeof v === 'number') return Number.isFinite(v) ? String(Number(v.toPrecision(4))) : String(v)
+    if (typeof v === 'string') return JSON.stringify(v.length > 80 ? v.slice(0, 80) + '…' : v)
+    if (typeof v === 'boolean') return String(v)
+    if (typeof v === 'function') return '(function)'
+    if (typeof v.getHexString === 'function') return '#' + v.getHexString()
+    if (typeof v.x === 'number' && typeof v.y === 'number') return '[' + ['x', 'y', 'z', 'w'].filter(k => typeof v[k] === 'number').map(k => agentValueText(v[k])).join(', ') + ']'
+    if (v.isTexture || v.isMaterial || v.isObject3D) return `(${v.type ?? 'object'}${v.name ? ' ' + JSON.stringify(v.name) : ''})`
+    try {
+        const s = JSON.stringify(v)
+        return s.length > 80 ? s.slice(0, 80) + '…' : s
+    } catch {
+        return '(object)'
+    }
+}
+
+/** A helper of the app: its doc and its function */
+interface AppHelper {doc: AgentHelperDoc, fn: AgentHelperFn}
+/** A helper's function: any arguments, any result (an image block shows as an image) */
+export type AgentHelperFn = (...args: any[]) => unknown
+
+const isImage = (v: any): v is AgentContent => !!v && v.type === 'image' && typeof v.data === 'string'
+
+const jsonText = (v: unknown) => {
+    if (typeof v === 'string') return v
+    try {
+        return JSON.stringify(v, null, 1) ?? String(v)
+    } catch {
+        return String(v)
+    }
+}
+
+/** A helper's or a script's result as content: its image blocks as images, the rest as text */
+function resultContent(value: unknown): AgentContent[] {
+    const list: unknown[] = Array.isArray(value) ? value : [value]
+    const images = list.filter(isImage)
+    const rest = list.filter(v => !isImage(v) && v !== undefined)
+    const text = !rest.length ? '' : jsonText(Array.isArray(value) ? rest : rest[0])
+    const out: AgentContent[] = text || !images.length ? [{type: 'text', text: text || 'done'}] : []
+    return [...out, ...images]
+}
+
+/**
+ * A uiconfig renderer for an AI agent: it draws no UI, and gives the agent helpers that read and change the settings as
+ * a panel does (`outline`, `find`, `get`, `set`, `press`, `history`, `undo`, …, {@link agentHelperDocs}). An app adds
+ * its own ({@link addHelper}: a render, an export), and gives them to the agent as tools ({@link tools},
+ * {@link callTool}): one tool that calls a helper, or, with {@link codeMode}, one that runs a script with the helpers
+ * in scope.
+ * A change goes through {@link UiConfigMethods}, so change handlers run and the undo manager records it: pass the
+ * undo manager of the app (the one its panels use) so the person and the agent share one history.
+ *
+ * Settings are addressed by paths of label slugs, `Diamond/dispersion`. The renderer keeps no copy of the tree:
+ * every call reads the live configs. Its one piece of state is what the agent last saw ({@link seen}): refreshes of
+ * the configs mark them, and {@link changes} reports their values against what the agent saw.
+ *
+ * ```ts
+ * const agent = new UiConfigRendererAgent(viewer.getPlugin(UndoManagerPlugin)?.undoManager)
+ * agent.appendChild(viewer.uiConfig)
+ * agent.outline()                              // the top-level folders
+ * await agent.set('diamond/dispersion', 0.04)  // undoable, change handlers run
+ * ```
+ */
+export class UiConfigRendererAgent extends UiConfigRendererBase {
+    readonly roots: UiObjectConfig[] = []
+    /**
+     * Whether the agent may run scripts ({@link run}, the `script` tool): JavaScript in the app, with the helpers as `h`
+     * and the {@link scope}. Off by default: an app turns it on where an agent may run any code in it. Off, the agent
+     * calls one helper at a time (the `call` tool).
+     */
+    codeMode = false
+    /** What a script sees next to `h`, with {@link codeMode}: `{viewer, THREE}`, for example */
+    scope: Record<string, unknown> = {}
+    /**
+     * With {@link codeMode}: asked before each script runs, with the script and the agent's reason for it. Return true
+     * to run it, false to refuse, or a decision: refused with a note for the agent, or run as the person edited it.
+     * An app shows the script to the person here (Run, Refuse with a note, Allow for this session, as the Blender
+     * add-on of agent-socket does). Unset, scripts run without asking.
+     */
+    approveScript?: (script: {code: string, why: string}) => boolean | AgentScriptDecision | Promise<boolean | AgentScriptDecision>
+    /** The names of the two tools ({@link tools}) */
+    toolNames = {call: 'ui_call', script: 'ui_script'}
+    private _appHelpers = new Map<string, AppHelper>()
+    private _baseline = new Map<UiObjectConfig, string>()
+    private _marked = new Set<UiObjectConfig>()
+    private _agentSteps = new WeakSet<object>()
+    // the undo manager's sp (the index of the last step done, -1 for none) at seen()
+    private _seenSp = -1
+
+    constructor(undoManager?: JSUndoManager | false, methods?: UiConfigMethods) {
+        // no frames: the agent asks, and a change dispatches its frame events itself (see _tick)
+        super(false, methods, undoManager ?? new JSUndoManager({bindHotKeys: false, limit: 1000, debug: false}))
+        this._seenSp = this.undoManager?.sp ?? -1
+    }
+
+    appendChild(config?: UiObjectConfig) {
+        if (config && !this.roots.includes(config)) this.roots.push(config)
+    }
+
+    removeChild(config: UiObjectConfig) {
+        const i = this.roots.indexOf(config)
+        if (i < 0) return
+        this.roots.splice(i, 1)
+        this.disposeUiConfig(config)
+    }
+
+    // ---- helpers and tools ----
+
+    /** Adds a helper of the app (a render, an export…): `help()` lists it, `call` and scripts reach it as `h.<name>` */
+    addHelper(doc: AgentHelperDoc, fn: AgentHelperFn) {
+        if (agentHelperDocs.some(d => d.name === doc.name)) throw new Error(`"${doc.name}" is a built-in helper`)
+        this._appHelpers.set(doc.name, {doc, fn})
+    }
+
+    removeHelper(name: string) {
+        this._appHelpers.delete(name)
+    }
+
+    /** Every helper's doc: the built-in ones, then the app's */
+    get helperDocs(): AgentHelperDoc[] {
+        return [...agentHelperDocs, ...[...this._appHelpers.values()].map(h => h.doc)]
+    }
+
+    /** The helpers as functions, as a script gets them (`h`) */
+    get helpers(): Record<string, AgentHelperFn> {
+        const h: Record<string, AgentHelperFn> = {}
+        for (const d of agentHelperDocs) h[d.name] = (this as any)[d.name].bind(this)
+        h.redo = this.redo.bind(this)
+        for (const [name, {fn}] of this._appHelpers) h[name] = fn
+        return h
+    }
+
+    /** Calls one helper by its name */
+    async call(name: string, args: unknown[] = []): Promise<unknown> {
+        const fn = this.helpers[name]
+        if (!fn) throw new Error(`no helper "${name}": ${Object.keys(this.helpers).join(', ')}`)
+        return fn(...args)
+    }
+
+    /**
+     * Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs
+     * {@link codeMode}, and the person's yes when {@link approveScript} is set. The settings it changes through the
+     * helpers are one undo step ("script: <why>"); changes it makes directly on objects are not in the undo history.
+     */
+    async run(code: string, why = ''): Promise<unknown> {
+        if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
+        let edited = false
+        if (this.approveScript) {
+            const d = await this.approveScript({code, why})
+            const decision: AgentScriptDecision = typeof d === 'boolean' ? {run: d} : d
+            if (!decision.run) throw new Error('Not run: the person refused the script' + (decision.note ? ': ' + decision.note : '.'))
+            if (typeof decision.code === 'string' && decision.code !== code) { code = decision.code; edited = true }
+        }
+        const names = Object.keys(this.scope).filter(k => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'h')
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        const fn = new Function('h', ...names, `"use strict"; return (async () => {\n${code}\n})()`) as (...a: unknown[]) => Promise<unknown>
+        const start = this.undoManager?.sp ?? -1
+        try {
+            const value = await fn(this.helpers, ...names.map(k => this.scope[k]))
+            return edited ? [`The person edited the script before it ran; what ran:\n${code}`, value] : value
+        } finally {
+            this._groupSteps(start, 'script' + (why ? ': ' + why : ''))
+        }
+    }
+
+    /** The undo steps after `start` as one step (a script's), so one undo takes the whole script back */
+    private _groupSteps(start: number, label: string) {
+        const um = this.undoManager
+        if (!um || um.sp <= start + 1) return // none, or one step already
+        const steps = um.stack.slice(start + 1, um.sp + 1)
+        const resolve = (c: any) => c.type ? um.presets[c.type](c) : c
+        const group = {
+            label: `${label} (${steps.length} changes)`,
+            undo: () => [...steps].reverse().forEach(c => resolve(c).undo()),
+            redo: () => steps.forEach(c => resolve(c).redo()),
+        }
+        um.stack.splice(start + 1, steps.length, group)
+        um.sp = start + 1
+        this._agentSteps.add(group)
+    }
+
+    /** The tools to give the agent: `ui_script` with {@link codeMode}, else `ui_call` ({@link toolNames}) */
+    tools(): AgentTool[] {
+        const docs = this.helperDocs.map(d => '- ' + d.signature + ': ' + d.description).join('\n')
+        if (this.codeMode) {
+            const scope = Object.keys(this.scope)
+            return [{
+                name: this.toolNames.script,
+                description: 'Run JavaScript in the app: the body of an async function. `h` has the helpers' +
+                    (scope.length ? `, and ${scope.join(', ')} are in scope` : '') + '. Return a value to see it ' +
+                    '(an image block {type: "image", data, mimeType} shows as an image). Each result starts with what changed ' +
+                    'since your last call. Helpers:\n' + docs,
+                inputSchema: {type: 'object', properties: {
+                    code: {type: 'string', description: 'the script'},
+                    why: {type: 'string', description: 'what it does, in a line, for the person' + (this.approveScript ? ', who approves it before it runs' : '')},
+                }, required: ['code']},
+            }]
+        }
+        return [{
+            name: this.toolNames.call,
+            description: 'Call one helper of the app\'s settings, with its arguments in order. Each result starts with what ' +
+                'changed since your last call. Helpers:\n' + docs,
+            inputSchema: {type: 'object', properties: {
+                helper: {type: 'string', enum: Object.keys(this.helpers)},
+                args: {type: 'array', description: 'the arguments, in order'},
+            }, required: ['helper']},
+        }]
+    }
+
+    /**
+     * Answers a call of one of {@link tools}: what changed since the last call (then {@link seen}), and the result as
+     * text, with the image blocks the result holds as images.
+     */
+    async callTool(name: string, args: Record<string, any> = {}): Promise<AgentToolResult> {
+        const changed = this.changes()
+        this.seen()
+        const head: AgentContent[] = changed.startsWith('No changes') ? [] : [{type: 'text', text: changed}]
+        try {
+            let value: unknown
+            if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''), String(args.why ?? ''))
+            else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
+            else throw new Error(`no tool "${name}"`)
+            this.seen() // what the agent did, it knows
+            return {content: [...head, ...resultContent(value)]}
+        } catch (e: any) {
+            return {content: [...head, {type: 'text', text: String(e?.message ?? e)}], isError: true}
+        }
+    }
+
+    // ---- the tree ----
+
+    /** Visits the configs depth first (hidden ones only with `hidden`); `visit` returns false to skip the children */
+    private _walk(visit: (n: Node, depth: number) => boolean | void, hidden = false) {
+        const go = (configs: UiObjectConfig[], parent: UiObjectConfig | undefined, prefix: string, depth: number) => {
+            const used = new Set<string>()
+            for (const c of configs) {
+                if (!c) continue
+                if (parent) UiConfigMethods.SetupPropertyForwarding(c, parent)
+                UiConfigMethods.InitUiConfig(c)
+                this.addRefreshListener(c)
+                if (!hidden && getOrCall(c.hidden, c)) continue
+                let seg = slug(UiConfigMethods.GetLabel(c))
+                for (let i = 2; used.has(seg); i++) seg = seg.replace(/-\d+$/, '') + '-' + i
+                used.add(seg)
+                const path = prefix + seg
+                if (visit({path, config: c}, depth) === false) continue
+                if (this._isFolder(c)) go(UiConfigMethods.GetChildren(c), c, path + '/', depth + 1)
+            }
+        }
+        go(this.roots, undefined, '', 0)
+    }
+
+    private _isFolder(c: UiObjectConfig) {
+        return c.type === 'folder' || c.type === 'panel' || c.type === undefined && Array.isArray(c.children)
+    }
+
+    private _node(path: string): Node {
+        const want = path.replace(/^\/+|\/+$/g, '')
+        let found: Node | undefined
+        this._walk((n) => {
+            if (found) return false
+            if (n.path === want) { found = n; return false }
+            return want.startsWith(n.path + '/')
+        }, true)
+        if (!found) throw new Error(`no setting at "${path}": outline() or find() list the paths`)
+        return found
+    }
+
+    private _read(c: UiObjectConfig) {
+        return this.methods.getValue(c as UiObjectConfig<any>, undefined)
+    }
+
+    private _line(n: Node): string {
+        const c = n.config, type = String(c.type ?? 'folder'), label = UiConfigMethods.GetLabel(c)
+        if (this._isFolder(c)) return `${n.path}/ · ${label} (${type}, ${UiConfigMethods.GetChildren(c).length})`
+        if (type === 'button') return `${n.path} · ${label} (button)`
+        const value = agentValueText(this._read(c))
+        this._baseline.set(c, value)
+        const extra: string[] = [type]
+        if (['slider', 'number'].includes(type) && c.bounds !== undefined) {
+            const {min, max} = UiConfigMethods.GetBounds(c, type !== 'slider')
+            extra.push(`${agentValueText(min)}…${agentValueText(max)}`)
+        }
+        const unit = getOrCall(c.unit, c)
+        if (unit) extra.push(String(unit))
+        if (type === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
+        if (getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) extra.push('read-only')
+        return `${n.path} · ${label}: ${value} (${extra.join(', ')})`
+    }
+
+    private _options(c: UiObjectConfig) {
+        return UiConfigMethods.GetChildren(c).map(o => ({label: UiConfigMethods.GetLabel(o), value: o.value ?? UiConfigMethods.GetLabel(o)}))
+    }
+
+    // ---- the helpers ----
+
+    outline(path = '', depth = 1): string {
+        const lines: string[] = []
+        if (!path) this._walk((n, d) => { lines.push('  '.repeat(d) + this._line(n)); return d < depth - 1 })
+        else {
+            const top = this._node(path)
+            lines.push(this._line(top))
+            const base = top.path.split('/').length
+            this._walk((n) => {
+                if (n.path === top.path) return true
+                if (!n.path.startsWith(top.path + '/')) return top.path.startsWith(n.path + '/')
+                const d = n.path.split('/').length - base
+                lines.push('  '.repeat(d) + this._line(n))
+                return d < depth
+            })
+        }
+        return lines.join('\n') || '(nothing to show)'
+    }
+
+    find(query: string, limit = 20): string {
+        const q = query.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean)
+        const found: {n: Node, rank: number}[] = []
+        this._walk((n) => {
+            const label = UiConfigMethods.GetLabel(n.config).toLowerCase()
+            if (!words.every(w => (n.path + ' ' + label).includes(w))) return
+            // the label itself first, then labels that start with the query, then the rest, each in tree order
+            found.push({n, rank: label === q ? 0 : label.startsWith(q) ? 1 : 2})
+        })
+        found.sort((a, b) => a.rank - b.rank)
+        const lines = found.slice(0, limit).map(f => this._line(f.n))
+        const more = found.length - lines.length
+        return (lines.join('\n') || `(nothing matches "${query}")`) + (more > 0 ? `\n(and ${more} more)` : '')
+    }
+
+    get(path: string): any {
+        const n = this._node(path)
+        const v = this._read(n.config)
+        this._baseline.set(n.config, agentValueText(v))
+        return v
+    }
+
+    info(path: string): Record<string, unknown> {
+        const n = this._node(path), c = n.config, type = String(c.type ?? 'folder')
+        const out: Record<string, unknown> = {path: n.path, label: UiConfigMethods.GetLabel(c), type}
+        if (!this._isFolder(c) && type !== 'button') {
+            out.value = agentValueText(this.get(path))
+            if (['slider', 'number'].includes(type)) Object.assign(out, UiConfigMethods.GetBounds(c, type !== 'slider'))
+            if (type === 'dropdown') out.options = this._options(c)
+        } else if (this._isFolder(c)) out.children = UiConfigMethods.GetChildren(c).length
+        out.unit = getOrCall(c.unit, c)
+        out.readOnly = !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c))
+        out.hidden = !!getOrCall(c.hidden, c)
+        return out
+    }
+
+    async set(pathOrValues: string | Record<string, any>, value?: any): Promise<string[]> {
+        const writes = typeof pathOrValues === 'string' ? {[pathOrValues]: value} : pathOrValues
+        const out: string[] = []
+        for (const [path, v] of Object.entries(writes)) {
+            try {
+                const {config: c, path: p} = this._node(path)
+                if (getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) throw new Error('read-only')
+                const before = this._read(c)
+                const next = this._convert(c, before, v)
+                const um = this.undoManager, top = um?.stack[um.sp]
+                const done = this.methods.setValue(c as UiObjectConfig<any>, next, {last: true})
+                this._tick()
+                await done
+                // the step it recorded: a new one on top, or the last one replaced (an edit of the same setting)
+                const step = um?.stack[um.sp]
+                if (step && step !== top) this._agentSteps.add(step)
+                const now = agentValueText(this._read(c))
+                this._baseline.set(c, now)
+                out.push(`${p}: ${agentValueText(before)} → ${now}`)
+            } catch (e: any) {
+                out.push(`${path}: not set (${e?.message ?? e})`)
+            }
+        }
+        return out
+    }
+
+    async press(path: string): Promise<void> {
+        const {config} = this._node(path)
+        const done = this.methods.clickButton(config)
+        this._tick()
+        await done
+    }
+
+    changes(limit = 8): string {
+        const changed: {path: string, from?: string, to: string, by?: string}[] = []
+        // refreshed configs, and the configs of the undo steps since seen() (a panel may change a value without a refresh)
+        const byConfig = this._stepsSinceSeen()
+        const marked = new Set([...this._marked, ...byConfig.keys()])
+        if (marked.size) {
+            this._walk((n) => {
+                if (!marked.has(n.config) || this._isFolder(n.config) || n.config.type === 'button') return
+                // the value the agent saw, else the first undo step's: a refresh alone says only "maybe changed"
+                const step = byConfig.get(n.config)
+                const from = this._baseline.get(n.config) ?? step?.from
+                const to = agentValueText(this._read(n.config))
+                if (from === undefined || from === to) return
+                changed.push({path: n.path, from, to, by: step?.by})
+            }, true)
+        }
+        if (!changed.length) return 'No changes since your last turn.'
+        if (changed.length <= limit) {
+            return 'Changed since your last turn:\n' + changed.map(c => `- ${c.path}: ${c.from ?? '?'} → ${c.to}${c.by ? ` (by ${c.by})` : ''}`).join('\n')
+        }
+        const groups = new Map<string, number>()
+        for (const c of changed) {
+            const g = c.path.split('/')[0]
+            groups.set(g, (groups.get(g) ?? 0) + 1)
+        }
+        const steps = this._stepLabels()
+        return `${changed.length} settings changed since your last turn: ` + [...groups].map(([g, n]) => `${g} ${n}`).join(', ') +
+            (steps.length ? `\nSteps: ${steps.join('; ')}` : '') + '\noutline() or get() read what you need.'
+    }
+
+    seen(): void {
+        for (const c of new Set([...this._marked, ...this._stepsSinceSeen().keys()])) if (this._baseline.has(c)) this._baseline.set(c, agentValueText(this._read(c)))
+        this._marked.clear()
+        this._seenSp = this.undoManager?.sp ?? -1
+    }
+
+    history(limit = 10): string {
+        const um = this.undoManager
+        if (!um || !um.stack.length) return 'No undo steps.'
+        const paths = this._pathsOf()
+        const from = Math.max(0, um.stack.length - limit)
+        return (um.stack.slice(from) as Step[]).map((s, i) => {
+            const k = from + i
+            return `#${k} ${this._stepText(s, paths)}${k > um.sp ? ' (undone)' : ''}`
+        }).join('\n')
+    }
+
+    async undo(n = 1): Promise<string[]> {
+        return this._undoRedo(n, true)
+    }
+
+    async redo(n = 1): Promise<string[]> {
+        return this._undoRedo(n, false)
+    }
+
+    /** Undoes or redoes n steps; the agent then knows their values (its baseline), and gets one line per step */
+    private async _undoRedo(n: number, undo: boolean): Promise<string[]> {
+        const um = this.undoManager
+        if (!um) return []
+        const paths = this._pathsOf(), steps: Step[] = []
+        for (let i = 0; i < n; i++) {
+            const s = (undo ? um.stack[um.sp] : um.stack[um.sp + 1]) as Step | undefined
+            if (!s) break
+            if (undo) um.undo(); else um.redo()
+            steps.push(s)
+        }
+        this._tick()
+        await new Promise(r => setTimeout(r, 0)) // the undo presets set the value asynchronously
+        for (const s of steps) if (s.uid && this._baseline.has(s.uid)) this._baseline.set(s.uid, agentValueText(this._read(s.uid)))
+        return steps.map(s => (undo ? 'undid ' : 'redid ') + this._stepText(s, paths))
+    }
+
+    help(name?: string): string {
+        const docs = name ? this.helperDocs.filter(d => d.name === name) : this.helperDocs
+        return docs.map(d => `${d.signature}\n  ${d.description}`).join('\n') || `no helper "${name}"`
+    }
+
+    // ---- internals ----
+
+    /** A value as the setting takes it: of the current value's type; an object value (a color, a vector) on a copy */
+    private _convert(c: UiObjectConfig, current: any, v: any) {
+        if (c.type === 'dropdown') {
+            const option = this._options(c).find(o => o.label === v || o.value === v)
+            if (option) return option.value
+        }
+        if (typeof current === 'boolean' && typeof v !== 'boolean') throw new Error(`a true/false setting, not ${agentValueText(v)}`)
+        if (typeof current === 'number' && typeof v !== 'number') {
+            const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+            if (!Number.isFinite(n)) throw new Error(`a number setting, not ${agentValueText(v)}`)
+            return n
+        }
+        if (typeof current === 'string' && typeof v !== 'string' && c.type !== 'dropdown') throw new Error(`a text setting, not ${agentValueText(v)}`)
+        if (current && typeof current === 'object' && typeof current.clone === 'function' && !(v && v.constructor === current.constructor)) {
+            const copy = current.clone()
+            if (typeof v === 'string' && typeof copy.set === 'function') copy.set(v)
+            else if (Array.isArray(v) && typeof copy.fromArray === 'function') copy.fromArray(v)
+            else if (v && typeof v === 'object') Object.assign(copy, v)
+            else throw new Error(`a ${current.constructor?.name ?? 'object'} value: give "#rrggbb", [x, y, z] or an object`)
+            return copy
+        }
+        return v
+    }
+
+    /** Runs the frame events once, for a config whose changes wait for a frame (`dispatchMode`) */
+    private _tick() {
+        for (const type of ['preFrame', 'preRender', 'postRender', 'postFrame'] as const) this.dispatchEvent({type})
+    }
+
+    private _pathsOf() {
+        const paths = new Map<UiObjectConfig, string>()
+        this._walk((n) => { paths.set(n.config, n.path) }, true)
+        return paths
+    }
+
+    private _stepText(s: Step | undefined, paths: Map<UiObjectConfig, string>) {
+        const by = s && this._agentSteps.has(s) ? 'agent' : 'person'
+        if (s && 'val' in s && s.uid) return `${paths.get(s.uid) ?? UiConfigMethods.GetLabel(s.uid)}: ${agentValueText(s.lastVal)} → ${agentValueText(s.val)} (by ${by})`
+        return `${s?.label ?? (s?.uid ? UiConfigMethods.GetLabel(s.uid) : s?.type) ?? 'step'} (by ${by})`
+    }
+
+    /** The configs of the undo steps since seen(): who changed each last, and its value before the first step */
+    private _stepsSinceSeen() {
+        const steps = new Map<UiObjectConfig, {by: string, from?: string}>()
+        const um = this.undoManager
+        if (um) for (const s of um.stack.slice(this._seenSp + 1, um.sp + 1) as Step[]) {
+            if (!s?.uid) continue
+            const first = steps.get(s.uid)
+            steps.set(s.uid, {by: this._agentSteps.has(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? agentValueText(s.lastVal) : undefined})
+        }
+        return steps
+    }
+
+    private _stepLabels() {
+        const um = this.undoManager
+        if (!um) return []
+        const paths = this._pathsOf()
+        return (um.stack.slice(this._seenSp + 1, um.sp + 1) as Step[]).slice(-5).map(s => this._stepText(s, paths))
+    }
+
+    /** A refresh of a config marks it (and its settings, for a deep refresh) as maybe changed */
+    protected _createRefreshListener(config: UiObjectConfig): UiRefreshListener {
+        return (deep = false) => {
+            this._marked.add(config)
+            if (deep && this._isFolder(config)) {
+                const mark = (c: UiObjectConfig) => { this._marked.add(c); if (this._isFolder(c)) UiConfigMethods.GetChildren(c).forEach(mark) }
+                UiConfigMethods.GetChildren(config).forEach(mark)
+            }
+        }
+    }
+
+    protected _refreshUiConfigObject(): void {
+        // nothing is drawn: refreshes only mark (see _createRefreshListener)
+    }
+}

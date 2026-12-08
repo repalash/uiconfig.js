@@ -16,7 +16,7 @@
         "test": "npm run check && vitest run",
         "serve": "ws",
         "prepack": "npm run build && npm run docs",
-        "docs": "typedoc ./src/index.ts ./src/dom/index.ts ./src/number/index.ts",
+        "docs": "typedoc ./src/index.ts ./src/dom/index.ts ./src/number/index.ts ./src/agent/index.ts",
         "lint": "eslint src --fix",
         "check": "tsc -p tsconfig.json --noEmit && eslint src",
         "prepublishOnly": "npm run test",
@@ -36,6 +36,10 @@
             "types": "./dist/number/index.d.ts",
             "import": "./dist/number.mjs"
         },
+        "./agent": {
+            "types": "./dist/agent/index.d.ts",
+            "import": "./dist/agent.mjs"
+        },
         "./dist/": {
             "import": "./dist/",
             "require": "./dist/"
@@ -52,6 +56,9 @@
             ],
             "number": [
                 "./dist/number/index.d.ts"
+            ],
+            "agent": [
+                "./dist/agent/index.d.ts"
             ]
         }
     },

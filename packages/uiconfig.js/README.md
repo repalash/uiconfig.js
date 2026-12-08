@@ -716,6 +716,60 @@ NumberUnitPreferences.Set('distance', 'cm') // what the person would pick
 
 An ES module (`dist/number.mjs`, with jsep as a dependency); it is not in the UMD and CommonJS bundles of the core.
 
+## An agent renderer: `uiconfig.js/agent`
+
+`UiConfigRendererAgent` is a renderer for an AI agent (Claude, for example). It draws nothing; the agent reads and
+changes the settings with its helpers, from a script, as a person does in a panel: change handlers run, and the undo
+manager records each change. Give it the undo manager of the app's panel, and the person and the agent share one
+history.
+
+```ts
+import {UiConfigRendererAgent} from 'uiconfig.js/agent'
+
+const agent = new UiConfigRendererAgent(undoManager)
+agent.appendChild(material.uiConfig)
+
+agent.outline('', 2)            // physical-material/rough-metal/roughness · roughness: 0.4 (slider, 0…1) ...
+agent.find('rough')             // the settings whose label or path has the words
+await agent.set({'physical-material/rough-metal/roughness': 0.1, 'physical-material/color': '#ffd700'})
+agent.history()                 // #0 physical-material/rough-metal/roughness: 0.4 → 0.1 (by agent) ...
+await agent.undo()
+agent.changes()                 // what the person changed since the agent's last turn (seen())
+agent.help()                    // every helper, from agentHelperDocs
+```
+
+An app adds its own helpers, and gives the agent tools in MCP's shape (for an MCP server, or the tools of an MCP App's
+page). Scripts are off by default (`codeMode`): the agent then calls one helper at a time. Turn them on where an agent
+may run any code in the app:
+
+```ts
+agent.addHelper({name: 'render', signature: 'render(size = 1024): image', description: 'A render of the view, as an image.'},
+    async(size = 1024) => ({type: 'image', data: await renderBase64(size), mimeType: 'image/jpeg'}))
+agent.codeMode = true                    // ui_script: JavaScript with h (the helpers) and the scope
+agent.scope = {viewer}
+agent.tools()                            // [{name: 'ui_script', description, inputSchema}] (ui_call without codeMode)
+await agent.callTool('ui_script', {code: `await h.set('physical-material/color', '#ffd700'); return h.render()`})
+// {content: [{type: 'text', text: ...what changed since the last call}, {type: 'image', data, mimeType}]}
+```
+
+With `approveScript`, each script waits for the person (Run, Refuse with a note, or Run as edited), and the settings a
+script changes through the helpers are one undo step. To give any agent a link to the app, `agentSocketTools(agent)`
+makes the tools for [agent-socket](https://github.com/blitzdotdev/agent-socket)'s SDK:
+
+```ts
+import {connect} from '@agent-socket/sdk'
+import {agentSocketTools} from 'uiconfig.js/agent'
+
+let session
+const {agentsMd, tools} = agentSocketTools(agent, {completeTask: (id, r) => session.completeTask(id, r)})
+session = await connect({baseUrl: 'https://agentsocket.dev', appId: 'my-app', agentsMd, tools})
+const link = await session.mintAgentToken({label: 'my-app'})   // paste link.url into the agent
+```
+
+Settings are addressed by paths of label slugs. The renderer keeps no copy of the tree: each call reads the live
+configs. What it keeps is what the agent last saw, so `changes()` can report what changed since: refreshes and undo
+steps tell which settings may have changed, and only those the agent saw (or that an undo step records) are reported.
+
 ## Integration with three.js
 
 If supported in the renderer(like in tweakpane) the three.js objects will work out of the box for Color and Vector2,
