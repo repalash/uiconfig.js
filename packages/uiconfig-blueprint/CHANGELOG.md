@@ -1,6 +1,7 @@
 # Changelog for uiconfig-blueprint
 
 ## [Unreleased]
+- Fix: `unmount()` removes the container from the page and stops the frame loop (it calls `super.unmount()` now). It only unmounted the React root: the container stayed in the page with the event listeners that React adds to a root (about 130), one set more for each renderer that was unmounted, and the frame loop kept running. In uiconfig-bench, 6 mount and unmount cycles left 788 listeners; now 133, as after one.
 
 ## [0.1.0-dev.20] - 2026-11-18
 - Tooltips through the tooltip hook of uiconfig.js 0.5 (`UiConfigRendererBase.Tooltip`, `UiConfigRendererBlueprint.Tooltip` or `renderer.tooltip`): the icon-only buttons of a folder header and the ⋮ button. The default is the native `title`, as before.
