@@ -47,6 +47,15 @@ export interface AgentTool {
 /** A block of a tool's result: text, or an image (base64), as MCP has them; a helper may return them as they are */
 export type AgentContent = {type: 'text', text: string} | {type: 'image', data: string, mimeType: string}
 
+/** What a person decided about a script ({@link UiConfigRendererAgent.approveScript}) */
+export interface AgentScriptDecision {
+    run: boolean
+    /** For the agent: why not, or what to do instead */
+    note?: string
+    /** The script as the person edited it: this one runs, and the agent is told */
+    code?: string
+}
+
 /** A tool's result, as MCP has it ({@link UiConfigRendererAgent.callTool}) */
 export interface AgentToolResult {
     content: AgentContent[]
@@ -130,6 +139,13 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     codeMode = false
     /** What a script sees next to `h`, with {@link codeMode}: `{viewer, THREE}`, for example */
     scope: Record<string, unknown> = {}
+    /**
+     * With {@link codeMode}: asked before each script runs, with the script and the agent's reason for it. Return true
+     * to run it, false to refuse, or a decision: refused with a note for the agent, or run as the person edited it.
+     * An app shows the script to the person here (Run, Refuse with a note, Allow for this session, as the Blender
+     * add-on of agent-socket does). Unset, scripts run without asking.
+     */
+    approveScript?: (script: {code: string, why: string}) => boolean | AgentScriptDecision | Promise<boolean | AgentScriptDecision>
     /** The names of the two tools ({@link tools}) */
     toolNames = {call: 'ui_call', script: 'ui_script'}
     private _appHelpers = new Map<string, AppHelper>()
@@ -189,13 +205,46 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         return fn(...args)
     }
 
-    /** Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs {@link codeMode} */
-    async run(code: string): Promise<unknown> {
+    /**
+     * Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs
+     * {@link codeMode}, and the person's yes when {@link approveScript} is set. The settings it changes through the
+     * helpers are one undo step ("script: <why>"); changes it makes directly on objects are not in the undo history.
+     */
+    async run(code: string, why = ''): Promise<unknown> {
         if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
+        let edited = false
+        if (this.approveScript) {
+            const d = await this.approveScript({code, why})
+            const decision: AgentScriptDecision = typeof d === 'boolean' ? {run: d} : d
+            if (!decision.run) throw new Error('Not run: the person refused the script' + (decision.note ? ': ' + decision.note : '.'))
+            if (typeof decision.code === 'string' && decision.code !== code) { code = decision.code; edited = true }
+        }
         const names = Object.keys(this.scope).filter(k => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'h')
         // eslint-disable-next-line @typescript-eslint/no-implied-eval
         const fn = new Function('h', ...names, `"use strict"; return (async () => {\n${code}\n})()`) as (...a: unknown[]) => Promise<unknown>
-        return fn(this.helpers, ...names.map(k => this.scope[k]))
+        const start = this.undoManager?.sp ?? -1
+        try {
+            const value = await fn(this.helpers, ...names.map(k => this.scope[k]))
+            return edited ? [`The person edited the script before it ran; what ran:\n${code}`, value] : value
+        } finally {
+            this._groupSteps(start, 'script' + (why ? ': ' + why : ''))
+        }
+    }
+
+    /** The undo steps after `start` as one step (a script's), so one undo takes the whole script back */
+    private _groupSteps(start: number, label: string) {
+        const um = this.undoManager
+        if (!um || um.sp <= start + 1) return // none, or one step already
+        const steps = um.stack.slice(start + 1, um.sp + 1)
+        const resolve = (c: any) => c.type ? um.presets[c.type](c) : c
+        const group = {
+            label: `${label} (${steps.length} changes)`,
+            undo: () => [...steps].reverse().forEach(c => resolve(c).undo()),
+            redo: () => steps.forEach(c => resolve(c).redo()),
+        }
+        um.stack.splice(start + 1, steps.length, group)
+        um.sp = start + 1
+        this._agentSteps.add(group)
     }
 
     /** The tools to give the agent: `ui_script` with {@link codeMode}, else `ui_call` ({@link toolNames}) */
@@ -209,7 +258,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                     (scope.length ? `, and ${scope.join(', ')} are in scope` : '') + '. Return a value to see it ' +
                     '(an image block {type: "image", data, mimeType} shows as an image). Each result starts with what changed ' +
                     'since your last call. Helpers:\n' + docs,
-                inputSchema: {type: 'object', properties: {code: {type: 'string', description: 'the script'}}, required: ['code']},
+                inputSchema: {type: 'object', properties: {
+                    code: {type: 'string', description: 'the script'},
+                    why: {type: 'string', description: 'what it does, in a line, for the person' + (this.approveScript ? ', who approves it before it runs' : '')},
+                }, required: ['code']},
             }]
         }
         return [{
@@ -233,7 +285,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const head: AgentContent[] = changed.startsWith('No changes') ? [] : [{type: 'text', text: changed}]
         try {
             let value: unknown
-            if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''))
+            if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''), String(args.why ?? ''))
             else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
             else throw new Error(`no tool "${name}"`)
             this.seen() // what the agent did, it knows

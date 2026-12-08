@@ -1,7 +1,7 @@
 import {describe, expect, test, vi} from 'vitest'
 import {JSUndoManager} from 'ts-browser-helpers'
 import {UiConfigMethods, UiObjectConfig} from '../../src'
-import {agentHelperDocs, agentValueText, UiConfigRendererAgent} from '../../src/agent'
+import {agentHelperDocs, agentSocketTools, agentValueText, UiConfigRendererAgent} from '../../src/agent'
 
 // three.js-like values, as the configs of a viewer bind them
 class Color {
@@ -204,6 +204,63 @@ describe('UiConfigRendererAgent', () => {
         expect(r2.content[1]).toEqual({type: 'text', text: '1'})
         const bad = await agent.callTool('ui_script', {code: 'throw new Error("boom")'})
         expect(bad).toEqual({content: [{type: 'text', text: 'boom'}], isError: true})
+    })
+
+    test('a script\'s changes are one undo step, by the agent', async() => {
+        const {agent, diamond, camera, um} = scene()
+        agent.codeMode = true
+        await agent.run(`await h.set({'scene/diamond/dispersion': 0.05, 'scene/camera/fov': 30}); await h.set('scene/diamond/cut', 'Oval')`, 'warmer look')
+        expect(um.stack).toHaveLength(1)
+        expect(agent.history()).toBe('#0 script: warmer look (3 changes) (by agent)')
+        expect([diamond.dispersion, camera.fov, diamond.cut]).toEqual([0.05, 30, 'oval'])
+        await agent.undo()
+        expect([diamond.dispersion, camera.fov, diamond.cut]).toEqual([0.02, 25, 'round'])
+        await agent.redo()
+        expect([diamond.dispersion, camera.fov, diamond.cut]).toEqual([0.05, 30, 'oval'])
+        // one change stays its own step; a failing script still groups what it changed
+        await expect(agent.run(`await h.set('scene/diamond/dispersion', 0.06); await h.set('scene/camera/fov', 31); throw new Error('half')`, 'half')).rejects.toThrow('half')
+        expect(agent.history()).toContain('#1 script: half (2 changes) (by agent)')
+    })
+
+    test('approveScript: refuse with a note, run as edited, the reason reaches it; the tool asks for a reason', async() => {
+        const {agent, diamond} = scene()
+        agent.codeMode = true
+        const asked: {code: string, why: string}[] = []
+        agent.approveScript = (s) => { asked.push(s); return {run: false, note: 'keep the cut'} }
+        expect(agent.tools()[0].inputSchema.properties.why).toMatchObject({description: expect.stringContaining('approves it')})
+        const no = await agent.callTool('ui_script', {code: `await h.set('scene/diamond/cut', 'Oval')`, why: 'oval cut'})
+        expect(no).toEqual({content: [{type: 'text', text: 'Not run: the person refused the script: keep the cut'}], isError: true})
+        expect(asked).toEqual([{code: `await h.set('scene/diamond/cut', 'Oval')`, why: 'oval cut'}])
+        expect(diamond.cut).toBe('round')
+        agent.approveScript = () => ({run: true, code: `await h.set('scene/diamond/dispersion', 0.03); return 'ok'`})
+        const edited = await agent.callTool('ui_script', {code: `await h.set('scene/diamond/dispersion', 0.09)`})
+        expect(edited.content[0].type === 'text' && edited.content[0].text).toMatch(/^\[\n "The person edited the script before it ran; what ran:/)
+        expect(diamond.dispersion).toBe(0.03)
+        agent.approveScript = async() => true
+        expect((await agent.callTool('ui_script', {code: 'return 2'})).content).toEqual([{type: 'text', text: '2'}])
+    })
+
+    test('agentSocketTools: the tools for agent-socket\'s SDK; replies as {text, images}; a slow call answers 202 and completes later', async() => {
+        const {agent} = scene()
+        agent.codeMode = true
+        agent.addHelper({name: 'render', signature: 'render(): image', description: 'A render.'}, () => ({type: 'image', data: 'AAAA', mimeType: 'image/jpeg'}))
+        const {agentsMd, tools} = agentSocketTools(agent)
+        expect(tools.map(t => [t.method, t.path])).toEqual([['POST', '/ui_script']])
+        expect(agentsMd).toContain('## POST /ui_script')
+        expect(await tools[0].handler({body: JSON.stringify({code: 'return [1, h.render()]'})})).toEqual({status: 200, body: {text: '[\n 1\n]', images: ['data:image/jpeg;base64,AAAA']}})
+        expect(await tools[0].handler({body: '{nope'})).toMatchObject({status: 400})
+        expect(await tools[0].handler({body: JSON.stringify({code: 'throw new Error("x")'})})).toEqual({status: 422, body: {text: 'x', images: []}})
+        // a person takes long to approve: 202, then completeTask
+        let release!: (v: boolean) => void
+        agent.approveScript = () => new Promise<boolean>(r => { release = r })
+        const done: unknown[] = []
+        const slow = agentSocketTools(agent, {waitMs: 10, completeTask: (id, r) => done.push([id, r])})
+        const first = await slow.tools[0].handler({body: JSON.stringify({code: 'return 5'})}) as {status: number, taskId: string}
+        expect(first.status).toBe(202)
+        expect(first.taskId).toMatch(/^ui-/)
+        release(true)
+        await new Promise(r => setTimeout(r, 10))
+        expect(done).toEqual([[first.taskId, {status: 200, body: {text: '5', images: []}}]])
     })
 
     test('agentValueText', () => {

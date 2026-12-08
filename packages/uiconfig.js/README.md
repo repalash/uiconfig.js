@@ -752,6 +752,20 @@ await agent.callTool('ui_script', {code: `await h.set('physical-material/color',
 // {content: [{type: 'text', text: ...what changed since the last call}, {type: 'image', data, mimeType}]}
 ```
 
+With `approveScript`, each script waits for the person (Run, Refuse with a note, or Run as edited), and the settings a
+script changes through the helpers are one undo step. To give any agent a link to the app, `agentSocketTools(agent)`
+makes the tools for [agent-socket](https://github.com/blitzdotdev/agent-socket)'s SDK:
+
+```ts
+import {connect} from '@agent-socket/sdk'
+import {agentSocketTools} from 'uiconfig.js/agent'
+
+let session
+const {agentsMd, tools} = agentSocketTools(agent, {completeTask: (id, r) => session.completeTask(id, r)})
+session = await connect({baseUrl: 'https://agentsocket.dev', appId: 'my-app', agentsMd, tools})
+const link = await session.mintAgentToken({label: 'my-app'})   // paste link.url into the agent
+```
+
 Settings are addressed by paths of label slugs. The renderer keeps no copy of the tree: each call reads the live
 configs. What it keeps is what the agent last saw, so `changes()` can report what changed since: refreshes and undo
 steps tell which settings may have changed, and only those the agent saw (or that an undo step records) are reported.
