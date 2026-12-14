@@ -240,16 +240,16 @@ describe('UiConfigRendererAgent', () => {
         expect((await agent.callTool('ui_script', {code: 'return 2'})).content).toEqual([{type: 'text', text: '2'}])
     })
 
-    test('agentSocketTools: the tools for agent-socket\'s SDK; replies as {text, images}; a slow call answers 202 and completes later', async() => {
+    test('agentSocketTools: the tools for agent-socket\'s SDK; replies in MCP\'s tool-result shape; a slow call answers 202 and completes later', async() => {
         const {agent} = scene()
         agent.codeMode = true
         agent.addHelper({name: 'render', signature: 'render(): image', description: 'A render.'}, () => ({type: 'image', data: 'AAAA', mimeType: 'image/jpeg'}))
         const {agentsMd, tools} = agentSocketTools(agent)
         expect(tools.map(t => [t.method, t.path])).toEqual([['POST', '/ui_script']])
         expect(agentsMd).toContain('## POST /ui_script')
-        expect(await tools[0].handler({body: JSON.stringify({code: 'return [1, h.render()]'})})).toEqual({status: 200, body: {text: '[\n 1\n]', images: ['data:image/jpeg;base64,AAAA']}})
+        expect(await tools[0].handler({body: JSON.stringify({code: 'return [1, h.render()]'})})).toEqual({status: 200, body: {content: [{type: 'text', text: '[\n 1\n]'}, {type: 'image', data: 'AAAA', mimeType: 'image/jpeg'}]}})
         expect(await tools[0].handler({body: '{nope'})).toMatchObject({status: 400})
-        expect(await tools[0].handler({body: JSON.stringify({code: 'throw new Error("x")'})})).toEqual({status: 422, body: {text: 'x', images: []}})
+        expect(await tools[0].handler({body: JSON.stringify({code: 'throw new Error("x")'})})).toEqual({status: 422, body: {content: [{type: 'text', text: 'x'}]}})
         // a person takes long to approve: 202, then completeTask
         let release!: (v: boolean) => void
         agent.approveScript = () => new Promise<boolean>(r => { release = r })
@@ -260,7 +260,7 @@ describe('UiConfigRendererAgent', () => {
         expect(first.taskId).toMatch(/^ui-/)
         release(true)
         await new Promise(r => setTimeout(r, 10))
-        expect(done).toEqual([[first.taskId, {status: 200, body: {text: '5', images: []}}]])
+        expect(done).toEqual([[first.taskId, {status: 200, body: {content: [{type: 'text', text: '5'}]}}]])
     })
 
     test('agentValueText', () => {

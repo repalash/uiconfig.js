@@ -23,7 +23,9 @@ export interface AgentSocketTool {
  * const link = await session.mintAgentToken({label: 'my-app'})   // paste link.url into the agent
  * ```
  *
- * A reply is `{text, images}`, the images as `data:` URLs (agent-socket's `/mcp` hands them to the agent as images).
+ * A reply is in MCP's tool-result shape, `{content: [{type: 'text', text}, {type: 'image', data, mimeType}]}`, which
+ * agent-socket gives to the agent as it is: the text as text and the images as images (an older relay or SDK passes it
+ * on as JSON).
  * A call that takes longer than `waitMs` (a person approving a script) answers `202` and finishes with `completeTask`.
  * The tool list is read now: call it again and send `update_tools` when `codeMode` or the helpers change.
  */
@@ -47,10 +49,8 @@ export function agentSocketTools(agent: UiConfigRendererAgent, options: {
             }
             const reply = agent.callTool(t.name, args).then(r => ({
                 status: r.isError ? 422 : 200,
-                body: {
-                    text: r.content.filter(c => c.type === 'text').map(c => c.type === 'text' ? c.text : '').join('\n\n'),
-                    images: r.content.flatMap(c => c.type === 'image' ? [`data:${c.mimeType};base64,${c.data}`] : []),
-                },
+                // MCP's tool-result shape: agent-socket gives it to the agent as it is (text as text, images as images)
+                body: {content: r.content.length ? r.content : [{type: 'text' as const, text: 'Done.'}]},
             }))
             if (!options.completeTask) return reply
             let timer: ReturnType<typeof setTimeout> | undefined
@@ -63,7 +63,7 @@ export function agentSocketTools(agent: UiConfigRendererAgent, options: {
             return {status: 202, taskId}
         },
     }))
-    const agentsMd = '# The app\'s settings\n\nCall the tools below with a JSON body. Each reply is {text, images}: the text ' +
-        'starts with what changed since your last call.\n\n' + agent.tools().map(t => `## POST /${t.name}\n\n${t.description}`).join('\n\n')
+    const agentsMd = '# The app\'s settings\n\nCall the tools below with a JSON body. Each reply starts with what changed ' +
+        'since your last call.\n\n' + agent.tools().map(t => `## POST /${t.name}\n\n${t.description}`).join('\n\n')
     return {agentsMd, tools}
 }
