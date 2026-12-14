@@ -25,6 +25,10 @@ function hasUndo(res: any): res is AnyFunction | {undo: AnyFunction, redo?: AnyF
     return typeof res === 'function' || isActionObject(res) && typeof res.undo === 'function'
 }
 
+/** The children {@link UiConfigMethods.GetChildren} resolved for a config whose children come (partly) from functions */
+const resolvedChildren = new WeakMap<UiObjectConfig, UiObjectConfig[]>()
+const hasFunctionChildren = (config: UiObjectConfig) => typeof config.children === 'function' || !!config.children?.some(c => typeof c === 'function')
+
 export class UiConfigMethods {
     constructor(
         protected _renderer: UiConfigRendererBase
@@ -325,7 +329,17 @@ export class UiConfigMethods {
     }
 
     static GetChildren(config: UiObjectConfig): UiObjectConfig[] {
-        return (getOrCall(config.children, config) ?? []).map(v => getOrCall(v, config)).flat(2).filter(v => v) as UiObjectConfig[]
+        const children = (getOrCall(config.children, config) ?? []).map(v => getOrCall(v, config)).flat(2).filter(v => v) as UiObjectConfig[]
+        if (hasFunctionChildren(config)) resolvedChildren.set(config, children)
+        else resolvedChildren.delete(config)
+        return children
+    }
+
+    /**
+     * The children as {@link GetChildren} last resolved them, when some come from a function; otherwise undefined.
+     */
+    static GetResolvedChildren(config: UiObjectConfig): UiObjectConfig[] | undefined {
+        return hasFunctionChildren(config) ? resolvedChildren.get(config) : undefined
     }
 
     /**

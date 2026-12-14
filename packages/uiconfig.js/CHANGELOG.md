@@ -3,6 +3,7 @@
 uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators/zod schema etc
 
 ## [Unreleased]
+- Fix: a deep refresh (`config.uiRefresh(true, ...)`) also refreshes children that a function gave (`children: [() => [...]]` or `children: () => [...]`): the ones the renderer drew. `UiConfigMethods.GetChildren` keeps what it resolved for such a config (`UiConfigMethods.GetResolvedChildren(config)`), and the refresh walks those without calling the functions again. Before, they were skipped, so a panel built that way (threepipe's object extensions) kept showing old values after a refresh of its parent.
 - `uiconfig.js/number`, a new entry: what the renderers share for numeric inputs (number, slider, vector).
   - `evaluateNumberExpression(text, units?)` (and `NumberExpression.Evaluate`, which the renderers call; replace it to use another evaluator): the value of a typed text, parsed with jsep (a new dependency, 3.5 kB gzipped, used only by this entry). It handles arithmetic with precedence, `^` as a power, parentheses, the constants (`pi`, `tau`, `e`, ...; `NumberExpression.Constants`), the functions (`sqrt`, `sin`, `clamp`, `lerp`, ...; `NumberExpression.Functions`), `2k`, `3M` and `1b`, and the units of the field's type: `2.5cm` or `1m 20cm` in a distance field, `45deg` or `45°` in an angle field. Nothing else is reachable: no properties, no globals.
   - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.

@@ -190,17 +190,18 @@ export abstract class UiConfigRendererBase extends SimpleEventDispatcher<'preFra
     }
     protected abstract _refreshUiConfigObject(config: UiObjectConfig): void
 
-    private _flattenUiConfig(uiC: UiObjectConfig, list?: UiObjectConfig[]) {
+    private _flattenUiConfig(uiC: UiObjectConfig, list?: UiObjectConfig[]): UiObjectConfig[] {
         list = list ?? []
         if (!uiC || !uiC.uiRef) return list
         list.push(uiC)
-        if (typeof uiC.children === 'function') return list // todo call function, see below.
+        const resolved = UiConfigMethods.GetResolvedChildren(uiC)
+        if (resolved) {
+            for (const value of resolved) list = this._flattenUiConfig(value, list)
+            return list
+        }
+        if (typeof uiC.children === 'function') return list // not drawn yet
         uiC.children?.forEach(value => {
-            if (typeof value === 'function') {
-                return
-                //  todo: call function. this is commented because it makes it slower and it doesnt matter much since result of function most likely wont have uiRef
-                // value = value()
-            }
+            if (typeof value === 'function') return // not drawn yet
             if (!value) return
             if (Array.isArray(value)) value.forEach(v1 => list = this._flattenUiConfig(v1, list))
             else list = this._flattenUiConfig(value, list)

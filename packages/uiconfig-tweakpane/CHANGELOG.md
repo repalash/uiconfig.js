@@ -1,6 +1,7 @@
 # Changelog for uiconfig-tweakpane
 
 ## [Unreleased]
+- Fix: `disposeUiConfig` (and so `removeChild`, and a redraw with another type) removes the blade from its parent before the dispose. Tweakpane 3 takes a disposed blade out of its parent's list but keeps the blade's `parent`, so the panel kept each removed blade, its DOM and its listener. In the threepipe editor, each select and deselect left the inspector's folder in memory.
 - Number and vector fields use `uiconfig.js/number`. This needs the version of uiconfig.js that has that entry.
   - A typed value can be an expression with units (`2*pi`, `1m 20cm`, `45deg`). It is evaluated with `NumberExpression.Evaluate` before Tweakpane reads it.
   - The knob of a number (the handle on the left of the field) drags endlessly: the pointer is locked and the cursor wraps at the window edges. Shift moves 10x, Alt 0.1x, and Escape restores the value. It moves one `stepSize` per 10 pixels; without one, a step for the value and the bounds. Each drag is one undo step. Before, Tweakpane's own drag measured from the middle of the knob and stopped at the window edge.
