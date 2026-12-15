@@ -87,6 +87,43 @@ export function agentValueText(v: any): string {
     }
 }
 
+/** The numbers of a vector or a color: x, y (z, w) of a vector, r, g, b of a color, the items of a tuple of numbers */
+function vectorAxes(v: any): (string | number)[] | undefined {
+    if (Array.isArray(v)) return v.length && v.every(x => typeof x === 'number') ? v.map((_, i) => i) : undefined
+    if (typeof v.x === 'number' && typeof v.y === 'number') return ['x', 'y', 'z', 'w'].filter(a => typeof v[a] === 'number')
+    if (typeof v.r === 'number' && typeof v.g === 'number' && typeof v.b === 'number') return ['r', 'g', 'b']
+    return undefined
+}
+
+/** A value as the agent last saw it: its short text, and a key of all of it, to find a change the text does not show */
+interface SeenValue {text: string, key: string}
+
+const objectIds = new WeakMap<object, number>()
+let lastObjectId = 0
+const objectId = (o: object) => {
+    let id = objectIds.get(o)
+    if (id === undefined) objectIds.set(o, id = ++lastObjectId)
+    return `(object ${id})`
+}
+
+/** All of a value as text, to compare: numbers in full, long strings whole, an object that is not plain data by identity */
+function agentValueKey(v: any): string {
+    if (v === undefined || v === null || typeof v === 'boolean') return String(v)
+    if (typeof v === 'number') return Object.is(v, -0) ? '0' : String(v)
+    if (typeof v === 'string') return JSON.stringify(v)
+    if (typeof v === 'function') return objectId(v)
+    const axes = vectorAxes(v)
+    if (axes) return '[' + axes.map(a => String(v[a])).join(', ') + ']'
+    if (v.isTexture || v.isMaterial || v.isObject3D) return typeof v.uuid === 'string' ? `(${v.type ?? 'object'} ${v.uuid})` : objectId(v)
+    try {
+        return JSON.stringify(v) ?? objectId(v)
+    } catch {
+        return objectId(v)
+    }
+}
+
+const seenValue = (v: any): SeenValue => ({text: agentValueText(v), key: agentValueKey(v)})
+
 /** A helper of the app: its doc and its function */
 interface AppHelper {doc: AgentHelperDoc, fn: AgentHelperFn}
 /** A helper's function: any arguments, any result (an image block shows as an image) */
@@ -153,7 +190,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     /** The names of the two tools ({@link tools}) */
     toolNames = {call: 'ui_call', script: 'ui_script'}
     private _appHelpers = new Map<string, AppHelper>()
-    private _baseline = new Map<UiObjectConfig, string>()
+    private _baseline = new Map<UiObjectConfig, SeenValue>()
     private _marked = new Set<UiObjectConfig>()
     private _agentSteps = new WeakSet<object>()
     // the undo manager's sp (the index of the last step done, -1 for none) at seen()
@@ -435,8 +472,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const c = n.config, type = String(c.type ?? 'folder'), label = UiConfigMethods.GetLabel(c)
         if (this._isFolder(c)) return `${n.path}/ · ${label} (${type}, ${UiConfigMethods.GetChildren(c).length})`
         if (type === 'button') return `${n.path} · ${label} (button)`
-        const value = agentValueText(this._read(c))
-        this._baseline.set(c, value)
+        const seen = seenValue(this._read(c))
+        this._baseline.set(c, seen)
+        const value = seen.text
         const extra: string[] = [type]
         if (['slider', 'number'].includes(type) && c.bounds !== undefined) {
             const {min, max} = UiConfigMethods.GetBounds(c, type !== 'slider')
@@ -491,7 +529,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     get(path: string): any {
         const n = this._node(path)
         const v = this._read(n.config)
-        this._baseline.set(n.config, agentValueText(v))
+        this._baseline.set(n.config, seenValue(v))
         return v
     }
 
@@ -524,8 +562,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 // the step it recorded: a new one on top, or the last one replaced (an edit of the same setting)
                 const step = um?.stack[um.sp]
                 if (step && step !== top) this._agentSteps.add(step)
-                const now = agentValueText(this._read(c))
-                this._baseline.set(c, now)
+                const seen = seenValue(this._read(c))
+                this._baseline.set(c, seen)
+                const now = seen.text
                 const clamped = next !== given ? ` (${agentValueText(given)} is outside ${this._boundsText(c)})` : ''
                 out.push(`${p}: ${agentValueText(before)} → ${now}${clamped}`)
             } catch (e: any) {
@@ -557,9 +596,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 // the value the agent saw, else the first undo step's: a refresh alone says only "maybe changed"
                 const step = byConfig.get(n.config)
                 const from = this._baseline.get(n.config) ?? step?.from
-                const to = agentValueText(this._read(n.config))
-                if (from === undefined || from === to) return
-                changed.push({path: n.path, from, to, by: step?.by})
+                const to = seenValue(this._read(n.config))
+                if (from === undefined || from.key === to.key) return
+                // a change the short text does not show (1 and 1.00001): all of both, when that is short
+                const full = from.text === to.text && from.key.length + to.key.length <= 200
+                changed.push({path: n.path, from: full ? from.key : from.text, to: full ? to.key : to.text, by: step?.by})
             }, true)
         }
         if (!changed.length) return 'No changes since your last turn.'
@@ -577,7 +618,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     seen(): void {
-        for (const c of new Set([...this._marked, ...this._stepsSinceSeen().keys()])) if (this._baseline.has(c)) this._baseline.set(c, agentValueText(this._read(c)))
+        for (const c of new Set([...this._marked, ...this._stepsSinceSeen().keys()])) if (this._baseline.has(c)) this._baseline.set(c, seenValue(this._read(c)))
         this._marked.clear()
         this._seenSp = this.undoManager?.sp ?? -1
     }
@@ -617,7 +658,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             await (undo ? cmd.undo() : cmd.redo())
         }
         await new Promise(r => setTimeout(r, 0)) // the undo presets set the value asynchronously
-        for (const s of steps) if (s.uid && this._baseline.has(s.uid)) this._baseline.set(s.uid, agentValueText(this._read(s.uid)))
+        for (const s of steps) if (s.uid && this._baseline.has(s.uid)) this._baseline.set(s.uid, seenValue(this._read(s.uid)))
         return steps.map(s => (undo ? 'undid ' : 'redid ') + this._stepText(s, paths))
     }
 
@@ -644,6 +685,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             return n
         }
         if (typeof current === 'string' && typeof v !== 'string' && c.type !== 'dropdown') throw new Error(`a text setting, not ${agentValueText(v)}`)
+        const axes = current && typeof current === 'object' ? vectorAxes(current) : undefined
+        if (axes) return this._vector(current, axes, v)
         if (current && typeof current === 'object' && typeof current.clone === 'function' && !(v && v.constructor === current.constructor)) {
             const copy = current.clone()
             if (typeof v === 'string' && typeof copy.set === 'function') copy.set(v)
@@ -653,6 +696,43 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             return copy
         }
         return v
+    }
+
+    /**
+     * A vector or a color as the setting takes it, on a copy: "#rrggbb" (a color), all its numbers in an array, or some of
+     * them in an object ({y: 2}). Any other length, a component it does not have or a value that is not a number is refused.
+     */
+    private _vector(current: any, axes: (string | number)[], v: any) {
+        const names = axes.map(String).join(', ')
+        const num = (x: any, a: string | number) => {
+            const n = typeof x === 'number' ? x : typeof x === 'string' && x.trim() !== '' ? Number(x) : NaN
+            if (!Number.isFinite(n)) throw new Error(`${a} is not a number: ${agentValueText(x)}`)
+            return n
+        }
+        const isArray = Array.isArray(v)
+        if (!isArray && v && typeof v === 'object' && v.constructor === current.constructor) {
+            // a value of its own type (from a script): taken as it is, when its numbers are numbers
+            for (const a of axes) num(v[a], a)
+            return v
+        }
+        const copy: any = Array.isArray(current) ? [...current] : typeof current.clone === 'function' ? current.clone() : {...current}
+        if (typeof v === 'string' && !Array.isArray(current) && typeof copy.set === 'function') {
+            copy.set(v)
+            for (const a of axes) num(copy[a], a)
+            return copy
+        }
+        if (isArray) {
+            if (v.length !== axes.length) throw new Error(`${axes.length} numbers [${names}], not ${v.length}: ${agentValueText(v)}`)
+            axes.forEach((a, i) => { copy[a] = num(v[i], a) })
+            return copy
+        }
+        if (!v || typeof v !== 'object') throw new Error(`[${names}] as numbers${copy.set && !Array.isArray(current) ? ', or "#rrggbb"' : ''}, not ${agentValueText(v)}`)
+        for (const k of Object.keys(v)) {
+            const a = axes.find(x => String(x) === k)
+            if (a === undefined) throw new Error(`no component ${k}; it has ${names}`)
+            copy[a] = num(v[k], a)
+        }
+        return copy
     }
 
     /**
@@ -692,12 +772,12 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
 
     /** The configs of the undo steps since seen(): who changed each last, and its value before the first step */
     private _stepsSinceSeen() {
-        const steps = new Map<UiObjectConfig, {by: string, from?: string}>()
+        const steps = new Map<UiObjectConfig, {by: string, from?: SeenValue}>()
         const um = this.undoManager
         if (um) for (const s of um.stack.slice(this._seenSp + 1, um.sp + 1) as Step[]) {
             if (!s?.uid) continue
             const first = steps.get(s.uid)
-            steps.set(s.uid, {by: this._agentSteps.has(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? agentValueText(s.lastVal) : undefined})
+            steps.set(s.uid, {by: this._agentSteps.has(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
         }
         return steps
     }

@@ -128,6 +128,53 @@ describe('UiConfigRendererAgent', () => {
         expect(await a.set('light/offset', [0.2, 0.3, 0.4])).toEqual([expect.not.stringMatching(/outside/)])
     })
 
+    test('set: a vector or a color takes all its numbers, or some by name; another length or a non-number is refused', async() => {
+        const {camera, diamond, agent} = scene()
+        const position = camera.position
+        expect(await agent.set('scene/camera/position', [1, 2])).toEqual(['scene/camera/position: not set (3 numbers [x, y, z], not 2: [1,2])'])
+        expect(await agent.set('scene/camera/position', [1, null, 3])).toEqual(['scene/camera/position: not set (y is not a number: null)'])
+        expect(await agent.set('scene/camera/position', [1, 'a', 3])).toEqual(['scene/camera/position: not set (y is not a number: "a")'])
+        expect(await agent.set('scene/camera/position', {q: 1})).toEqual(['scene/camera/position: not set (no component q; it has x, y, z)'])
+        expect(await agent.set('scene/camera/position', 7)).toEqual(['scene/camera/position: not set ([x, y, z] as numbers, not 7)'])
+        expect(await agent.set('scene/camera/position', new Vector3(1, NaN, 3))).toEqual(['scene/camera/position: not set (y is not a number: NaN)'])
+        expect([position.x, position.y, position.z]).toEqual([0, 1, 5])
+        // a number as text is a number, as in a field
+        expect(await agent.set('scene/camera/position', ['1', 2, 3])).toEqual(['scene/camera/position: [0, 1, 5] → [1, 2, 3]'])
+        expect(await agent.set('scene/camera/position', {y: 4})).toEqual(['scene/camera/position: [1, 2, 3] → [1, 4, 3]'])
+        expect(await agent.set('scene/diamond/color', [1, 0])).toEqual(['scene/diamond/color: not set (3 numbers [r, g, b], not 2: [1,0])'])
+        expect(await agent.set('scene/diamond/color', [1, 0, 0])).toEqual(['scene/diamond/color: #ffffff → #ff0000'])
+        expect(diamond.color.getHexString()).toBe('ff0000')
+
+        // a tuple of numbers
+        const s = {size: [1, 2]}
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'vec2', label: 'Size', property: [s, 'size']})
+        expect(await a.set('size', [3])).toEqual(['size: not set (2 numbers [0, 1], not 1: [3])'])
+        expect(await a.set('size', [3, 4])).toEqual(['size: [1,2] → [3,4]'])
+    })
+
+    test('changes: a change the short text does not show is found, with all of both values', async() => {
+        const {agent, root, um} = scene()
+        const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
+        agent.outline('scene', 2)
+        agent.seen()
+        await UiConfigMethods.SetValue(fov, 25.00001, {last: true}, false, true, undefined, um) // the person
+        expect(agent.changes()).toBe('Changed since your last turn:\n- scene/camera/fov: 25 → 25.00001 (by person)')
+        agent.seen()
+        expect(agent.changes()).toBe('No changes since your last turn.')
+
+        // a long text that changes past what the short text shows
+        const doc = {text: 'a'.repeat(100)}
+        const a = new UiConfigRendererAgent()
+        const config: UiObjectConfig = {type: 'input', label: 'Text', property: [doc, 'text']}
+        a.appendChild(config)
+        a.outline()
+        a.seen()
+        doc.text = 'a'.repeat(99) + 'b'
+        config.uiRefresh?.() // a plugin, with a refresh
+        expect(a.changes()).toMatch(/^Changed since your last turn:\n- text: "a{80}…" → "a{80}…"$/)
+    })
+
     test('press a button', async() => {
         const {agent, reset} = scene()
         await agent.press('scene/diamond/reset')
