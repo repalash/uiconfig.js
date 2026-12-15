@@ -548,7 +548,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         return this.methods.getValue(c as UiObjectConfig<any>, undefined)
     }
 
-    private _line(n: Node, aliases?: Map<UiObjectConfig, string>): string {
+    private _line(n: Node, aliases?: Map<string, string>): string {
         const c = n.config, type = String(c.type ?? 'folder'), label = UiConfigMethods.GetLabel(c)
         if (this._isFolder(c)) return `${n.path}/ · ${label} (${type}, ${UiConfigMethods.GetChildren(c).length})`
         if (type === 'button') return `${n.path} · ${label} (button)`
@@ -565,7 +565,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (type === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
         if (this._readOnly(n)) extra.push('read-only')
         if (this._hidden(n)) extra.push('hidden')
-        const alias = aliases?.get(c)
+        const alias = aliases?.get(n.path)
         if (alias) extra.push('same as ' + alias)
         return `${n.path} · ${label}: ${value} (${extra.join(', ')})`
     }
@@ -576,11 +576,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     /**
-     * The settings bound to the same property as one before them in the tree (a plugin's setting that the viewer's
-     * settings show too), each with the path of the first: one setting at two paths
+     * The paths of the settings bound to the same property as one before them in the tree (a plugin's setting that the
+     * viewer's settings show too, maybe the same config at two places), each with the path of the first
      */
     private _aliases() {
-        const first = new WeakMap<object, Map<string, string>>(), out = new Map<UiObjectConfig, string>()
+        const first = new WeakMap<object, Map<string, string>>(), out = new Map<string, string>()
         this._walk((n) => {
             const c = n.config
             if (this._isFolder(c) || c.type === 'button') return
@@ -590,7 +590,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             if (!keys) first.set(target, keys = new Map())
             const at = keys.get(String(key))
             if (at === undefined) keys.set(String(key), n.path)
-            else out.set(c, at)
+            else if (at !== n.path) out.set(n.path, at)
         }, true)
         return out
     }

@@ -580,6 +580,18 @@ describe('UiConfigRendererAgent', () => {
         expect(bloom.radius).toBe(0.7)
     })
 
+    test('one config at two places in the tree: the second path says same as the first, the first says nothing', () => {
+        const pass = {radius: 0.6}
+        const radius: UiObjectConfig = {type: 'slider', label: 'Radius', property: [pass, 'radius']}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'Viewer', children: [{type: 'folder', label: 'Bloom', children: [radius]}]})
+        agent.appendChild({type: 'folder', label: 'Bloom plugin', children: [radius]})
+        expect(agent.find('radius')).toBe([
+            'viewer/bloom/radius · Radius: 0.6 (slider)',
+            'bloom-plugin/radius · Radius: 0.6 (slider, same as viewer/bloom/radius)',
+        ].join('\n'))
+    })
+
     test('a change by the agent runs onChange of the folders that hold it, also on undo and redo', async() => {
         const obj = {x: 1}
         const folderChange = vi.fn(), rootChange = vi.fn()
