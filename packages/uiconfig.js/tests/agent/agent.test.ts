@@ -873,6 +873,24 @@ describe('UiConfigRendererAgent', () => {
         expect(panel).toHaveBeenCalledTimes(1)
     })
 
+    test('the undo of a change in a root folder that was put in another folder since runs the new parent\'s handlers', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn(), bChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const a: UiObjectConfig = {type: 'folder', label: 'A', onChange: aChange, children: [x]}
+        const b: UiObjectConfig = {type: 'folder', label: 'B', onChange: bChange, children: []}
+        const agent = new UiConfigRendererAgent(new JSUndoManager({bindHotKeys: false, limit: 100, debug: false}))
+        agent.appendChild(a)
+        agent.appendChild(b)
+        await agent.set('a/x', 2)
+        // A goes into B
+        agent.removeChild(a)
+        b.children = [a]
+        await agent.undo()
+        expect(obj.x).toBe(1)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([2, 1])
+    })
+
     test('a setting moved to another folder runs the handlers of its new folder', async() => {
         const obj = {x: 1}
         const aChange = vi.fn(), bChange = vi.fn()

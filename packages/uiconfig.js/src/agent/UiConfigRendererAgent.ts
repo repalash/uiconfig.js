@@ -565,9 +565,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const chain = step?.props ? this._stepChains.get(step.props) : undefined
         if (!chain) return
         const holds = (folder: UiObjectConfig, c: UiObjectConfig) => UiConfigMethods.GetChildren(folder).some(x => x === c || !!c.uuid && x.uuid === c.uuid)
+        const isRoot = (c: UiObjectConfig) => this.roots.some(r => r === c || !!c.uuid && r.uuid === c.uuid)
         let at = chain
-        for (let i = 1; i < chain.length; i++) {
-            if (holds(chain[i - 1], chain[i])) continue
+        // the path still holds: its root is still one of the roots, and each folder still holds the next
+        for (let i = 0; i < chain.length; i++) {
+            if (i === 0 ? isRoot(chain[0]) : holds(chain[i - 1], chain[i])) continue
             // moved since: the folders that hold it now (the first place in the tree), or none when it left the tree
             const c = chain[chain.length - 1]
             const found: UiObjectConfig[][] = []
