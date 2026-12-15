@@ -110,6 +110,15 @@ describe('attachNumberDrag (plain drag)', () => {
         t.up()
         expect(t.sets.at(-1)).toEqual([0, true])
     })
+    test('bounds that are not on the step: the value stays within them', () => {
+        const t = setup({bounds: () => [0.04, 0.96]})
+        t.down()
+        t.move(100)
+        expect(t.value()).toBe(0.96) // rounded to the step after the clamp, it was 1
+        t.move(-200)
+        expect(t.value()).toBe(0.04)
+        t.up()
+    })
     test('Escape restores the start value', () => {
         const t = setup()
         t.down()
