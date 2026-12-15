@@ -756,7 +756,8 @@ await agent.callTool('ui_script', {code: `await h.set('physical-material/color',
 With `approveScript`, each script waits for the person (Run, Refuse with a note, or Run as edited), and the settings a
 script changes through the helpers are one undo step. An app helper that records its own undo step records it with
 `agent.recordStep({label, undo, redo})`, so it is the agent's and in the script's step; a person's edit in a panel while a
-script waits stays the person's own step. To give any agent a link to the app, `agentSocketTools(agent)`
+script waits stays the person's own step, between the parts of the script, and the result of the call tells the agent
+about it. To give any agent a link to the app, `agentSocketTools(agent)`
 makes the tools for [agent-socket](https://github.com/blitzdotdev/agent-socket)'s SDK:
 
 ```ts

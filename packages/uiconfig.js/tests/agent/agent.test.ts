@@ -304,7 +304,7 @@ describe('UiConfigRendererAgent', () => {
         expect(agent.history()).toContain('#1 script: half (2 changes) (by agent)')
     })
 
-    test('a script\'s undo step holds only its own changes: the person\'s while it waits stay theirs; recordStep() is the agent\'s', async() => {
+    test('a script\'s undo steps hold only its own changes, in order: the person\'s while it waits stay theirs, between; recordStep() is the agent\'s', async() => {
         const {agent, root, diamond, camera, um} = scene()
         agent.codeMode = true
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
@@ -319,23 +319,29 @@ describe('UiConfigRendererAgent', () => {
             await UiConfigMethods.SetValue(fov, 40, {last: true}, false, true, undefined, um)
             await UiConfigMethods.SetValue(ior, 2.6, {last: true}, false, true, undefined, um)
         })
-        await agent.run(`await h.set('scene/diamond/dispersion', 0.05); await h.render(); h.lightOn(); await h.set('scene/diamond/cut', 'Oval')`, 'look')
+        // the person changes the fov while the script waits, and the script changes it after
+        await agent.run(`await h.set('scene/diamond/dispersion', 0.05); h.lightOn(); await h.render(); await h.set('scene/diamond/cut', 'Oval'); await h.set('scene/camera/fov', 50)`, 'look')
         expect(agent.history()).toBe([
-            '#0 scene/camera/fov: 25 → 40 (by person)',
-            '#1 scene/diamond/secret: 2.42 → 2.6 (by person)',
-            '#2 script: look (3 changes) (by agent)',
+            '#0 script: look, part 1 of 2 (2 changes) (by agent)',
+            '#1 scene/camera/fov: 25 → 40 (by person)',
+            '#2 scene/diamond/secret: 2.42 → 2.6 (by person)',
+            '#3 script: look, part 2 of 2 (2 changes) (by agent)',
         ].join('\n'))
+        const state = () => [diamond.dispersion, light.on, camera.fov, diamond.ior, diamond.cut]
         await agent.undo()
-        expect([diamond.dispersion, diamond.cut, light.on]).toEqual([0.02, 'round', false])
-        expect([camera.fov, diamond.ior]).toEqual([40, 2.6]) // the person's edits are not undone with the script
-        await agent.redo()
-        expect([diamond.dispersion, diamond.cut, light.on]).toEqual([0.05, 'oval', true])
+        expect(state()).toEqual([0.05, true, 40, 2.6, 'round']) // the person's value is back, not the one before it
+        await agent.undo(2)
+        expect(state()).toEqual([0.05, true, 25, 2.42, 'round'])
+        await agent.undo()
+        expect(state()).toEqual([0.02, false, 25, 2.42, 'round'])
+        await agent.redo(4)
+        expect(state()).toEqual([0.05, true, 50, 2.6, 'oval'])
 
         // outside a script: a recorded step and a press are the agent's, a person's edit is not
         agent.recordStep({label: 'light off', undo: () => { light.on = true }, redo: () => { light.on = false }})
         await agent.press('scene/diamond/reset')
-        await UiConfigMethods.SetValue(fov, 41, {last: true}, false, true, undefined, um)
-        expect(agent.history(3).split('\n').slice(-2)).toEqual(['#3 light off (by agent)', '#4 scene/camera/fov: 40 → 41 (by person)'])
+        await UiConfigMethods.SetValue(fov, 51, {last: true}, false, true, undefined, um)
+        expect(agent.history(3).split('\n').slice(-2)).toEqual(['#4 light off (by agent)', '#5 scene/camera/fov: 50 → 51 (by person)'])
 
         // a press of a button with an undo, with args or without (sendArgs: false)
         const b = new UiConfigRendererAgent(um)
@@ -346,7 +352,24 @@ describe('UiConfigRendererAgent', () => {
         ]})
         await b.press('light/flip')
         await b.press('light/flip-quiet')
-        expect(b.history(2).split('\n')).toEqual(['#5 Flip (by agent)', '#6 Flip quiet (by agent)'])
+        expect(b.history(2).split('\n')).toEqual(['#6 Flip (by agent)', '#7 Flip quiet (by agent)'])
+    })
+
+    test('a tool call tells what the person changed while it ran, before that is seen', async() => {
+        const {agent, root, um} = scene()
+        const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
+        agent.addHelper({name: 'render', signature: 'render()', description: ''}, async() => {
+            await UiConfigMethods.SetValue(fov, 40, {last: true}, false, true, undefined, um) // the person, while it waits
+            return 'rendered'
+        })
+        agent.outline('scene', 2)
+        agent.seen()
+        const r = await agent.callTool('ui_call', {helper: 'render'})
+        expect(r.content.map(c => (c as any).text)).toEqual(['rendered', 'Changed while it ran:\n- scene/camera/fov: 25 → 40 (by person)'])
+        expect(agent.changes()).toBe('No changes since your last turn.')
+        // the agent's own changes are not told back
+        const r2 = await agent.callTool('ui_call', {helper: 'set', args: ['scene/camera/fov', 45]})
+        expect(r2.content).toHaveLength(1)
     })
 
     test('approveScript: refuse with a note, run as edited, the reason reaches it; the tool asks for a reason', async() => {

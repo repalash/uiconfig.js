@@ -95,6 +95,9 @@ function vectorAxes(v: any): (string | number)[] | undefined {
     return undefined
 }
 
+/** A setting changed since the agent saw it: its path, the value it saw (or the first undo step's), the value now */
+interface Changed {path: string, from?: string, to: string, by?: string}
+
 /** A value as the agent last saw it: its short text, and a key of all of it, to find a change the text does not show */
 interface SeenValue {text: string, key: string}
 
@@ -304,7 +307,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs
      * {@link codeMode}, and the person's yes when {@link approveScript} is set. The settings it changes through the
      * helpers are one undo step ("script: <why>"): its set() and press() steps, and the steps app helpers record with
-     * {@link recordStep}. A change the person makes in a panel while the script waits stays the person's own step, and
+     * {@link recordStep}. A change the person makes in a panel while the script waits stays the person's own step, where it
+     * happened: the script is then one step for each part before and after it (an undo takes each change back to the
+     * value it changed), and
      * changes a script makes directly on objects are not in the undo history.
      */
     async run(code: string, why = ''): Promise<unknown> {
@@ -336,9 +341,16 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const um = this.undoManager
         if (!um || um.sp <= start) return
         const all = um.stack.slice(start + 1, um.sp + 1)
-        const steps = all.filter(st => this._isAgent(st))
-        if (steps.length < 2) return // none, or one step already
-        const others = all.filter(st => !steps.includes(st))
+        // the runs of the agent's steps, in the order of the history: a person's step between two of them stays where
+        // it is (an undo takes back each change from the value it changed), and parts the script
+        const runs: any[][] = []
+        let run: any[] | undefined
+        for (const st of all) {
+            if (!this._isAgent(st)) { run = undefined; continue }
+            if (!run) runs.push(run = [])
+            run.push(st)
+        }
+        if (!runs.some(r => r.length > 1)) return // none, or each step alone already
         const resolve = (c: any) => (c.type ? um.presets[c.type](c) : c) as {undo: () => unknown, redo: () => unknown}
         // one after the other, as the script ran them: a step waits for the one before (an async action that makes an
         // object, then the settings of that object)
@@ -348,14 +360,26 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 await (undo ? r.undo() : r.redo())
             }
         }
-        const group = {
-            label: `${label} (${steps.length} changes)`,
-            undo: async() => replay([...steps].reverse(), true),
-            redo: async() => replay(steps, false),
+        const groups = new Map<any[], object>()
+        runs.forEach((steps, i) => {
+            if (steps.length < 2) return
+            const part = runs.length > 1 ? `, part ${i + 1} of ${runs.length}` : ''
+            const group = {
+                label: `${label}${part} (${steps.length} changes)`,
+                undo: async() => replay([...steps].reverse(), true),
+                redo: async() => replay(steps, false),
+            }
+            this._agentSteps.add(group)
+            groups.set(steps, group)
+        })
+        const next: any[] = []
+        for (const st of all) {
+            const r = runs.find(x => x.includes(st))
+            if (!r || !groups.has(r)) next.push(st)
+            else if (r[0] === st) next.push(groups.get(r))
         }
-        um.stack.splice(start + 1, all.length, ...others, group)
-        um.sp = start + others.length + 1
-        this._agentSteps.add(group)
+        um.stack.splice(start + 1, all.length, ...next)
+        um.sp = start + next.length
     }
 
     /** The tools to give the agent: `ui_script` with {@link codeMode}, else `ui_call` ({@link toolNames}) */
@@ -399,8 +423,12 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''), String(args.why ?? ''))
             else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
             else throw new Error(`no tool "${name}"`)
-            this.seen() // what the agent did, it knows
-            return {content: [...head, ...resultContent(value)]}
+            // what the agent did, it knows; what the person changed while it ran (a render that waits, a script that
+            // waits for the person's yes), or the script changed directly on objects, it is told before it is seen
+            const during = this._changed().filter(c => c.by !== 'agent')
+            this.seen()
+            const tail: AgentContent[] = during.length ? [{type: 'text', text: this._changesText(during, 8, 'while it ran')}] : []
+            return {content: [...head, ...resultContent(value), ...tail]}
         } catch (e: any) {
             return {content: [...head, {type: 'text', text: String(e?.message ?? e)}], isError: true}
         }
@@ -597,7 +625,12 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     changes(limit = 8): string {
-        const changed: {path: string, from?: string, to: string, by?: string}[] = []
+        return this._changesText(this._changed(), limit)
+    }
+
+    /** The settings changed since seen(), from what the agent saw */
+    private _changed() {
+        const changed: Changed[] = []
         // refreshed configs, and the configs of the undo steps since seen() (a panel may change a value without a refresh)
         const byConfig = this._stepsSinceSeen()
         const marked = new Set([...this._marked, ...byConfig.keys()])
@@ -614,9 +647,13 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 changed.push({path: n.path, from: full ? from.key : from.text, to: full ? to.key : to.text, by: step?.by})
             }, true)
         }
-        if (!changed.length) return 'No changes since your last turn.'
+        return changed
+    }
+
+    private _changesText(changed: Changed[], limit = 8, when = 'since your last turn') {
+        if (!changed.length) return `No changes ${when}.`
         if (changed.length <= limit) {
-            return 'Changed since your last turn:\n' + changed.map(c => `- ${c.path}: ${c.from ?? '?'} → ${c.to}${c.by ? ` (by ${c.by})` : ''}`).join('\n')
+            return `Changed ${when}:\n` + changed.map(c => `- ${c.path}: ${c.from ?? '?'} → ${c.to}${c.by ? ` (by ${c.by})` : ''}`).join('\n')
         }
         const groups = new Map<string, number>()
         for (const c of changed) {
@@ -624,7 +661,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             groups.set(g, (groups.get(g) ?? 0) + 1)
         }
         const steps = this._stepLabels()
-        return `${changed.length} settings changed since your last turn: ` + [...groups].map(([g, n]) => `${g} ${n}`).join(', ') +
+        return `${changed.length} settings changed ${when}: ` + [...groups].map(([g, n]) => `${g} ${n}`).join(', ') +
             (steps.length ? `\nSteps: ${steps.join('; ')}` : '') + '\noutline() or get() read what you need.'
     }
 
