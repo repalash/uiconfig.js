@@ -89,11 +89,11 @@ export function attachNumberDrag(handle: HTMLElement, options: NumberDragOptions
                 const factor = ev.shiftKey ? 10 : ev.altKey ? 0.1 : 1
                 const step = options.step(start) || 1
                 offset += dx * step * factor / pixelsPerStep
-                let v = start + offset
+                // to the step (10x with Shift, a tenth with Alt): no float noise, and no digits finer than that; then
+                // within the bounds, which need not be on the step (0.96 with a step of 0.1)
+                let v = roundDecimals(start + offset, stepDecimals(step * factor))
                 const b = options.bounds?.()
                 if (b) v = Math.min(Math.max(v, b[0]), b[1])
-                // to the step (10x with Shift, a tenth with Alt): no float noise, and no digits finer than that
-                v = roundDecimals(v, stepDecimals(step * factor))
                 if (v === lastValue) return
                 lastValue = v
                 options.set(v, false)
