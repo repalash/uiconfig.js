@@ -8,6 +8,12 @@ import {isFolderMenuButton, updateFolderMenuButton} from './tpFolderMenu'
 import {tpAddNumberFeatures, tpFieldUnit, tpFromShown, tpToShown, tpUnitKey} from './tpNumber'
 import {stepDecimals} from 'uiconfig.js/number'
 
+/** A number with 6 significant digits (628.319, 0.001), and all of its whole part (1234567) */
+function significantText(v: number) {
+    if (!Number.isFinite(v)) return String(v)
+    return Math.abs(v) >= 1e6 ? v.toFixed(0) : String(+v.toPrecision(6))
+}
+
 export const tpFolderGenerator = (parent: FolderApi, config: UiObjectConfig, plugin: UiConfigRendererTweakpane, _?: any) => {
     let folder = config.uiRef as FolderApi | undefined
     if (folder?.controller_.viewProps.get('disposed')) folder = undefined
@@ -252,11 +258,12 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
         // Create input in parent and bind to property
         let addParams = index === undefined ? inputParams : {...inputParams, index}
         // a number with a unit: the decimals of its step in the shown unit (Tweakpane takes them from the first value,
-        // which has many after a conversion: 628.318530718 cm)
+        // which has many after a conversion: 628.318530718 cm). Without a step, 6 significant digits, as its monitor: a
+        // small value stays (1 m is 0.001 km, not 0.00)
         if (unit && !monitor && typeof proxy.value === 'number' && !addParams.format) {
             const step = getOrCall(config.stepSize)
-            const decimals = step ? stepDecimals(unit.stepToShown(step)) : 2
-            addParams = {...addParams, format: (v: number) => v.toFixed(decimals)}
+            const decimals = step ? stepDecimals(unit.stepToShown(step)) : undefined
+            addParams = {...addParams, format: (v: number) => decimals !== undefined ? v.toFixed(decimals) : significantText(v)}
         }
         try {
             if (monitor) {
