@@ -492,6 +492,27 @@ describe('UiConfigRendererAgent', () => {
         expect(a.history()).toBe('#0 light/intensity: 3 → 5 (by person)')
     })
 
+    test('a press that waits: the person\'s press of the same button meanwhile stays theirs', async() => {
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const light = {n: 0}
+        let release: () => void = () => undefined
+        const button: UiObjectConfig = {type: 'button', label: 'Add', onClick: async() => {
+            light.n++
+            if (light.n === 1) await new Promise<void>(r => { release = r }) // the agent's press waits
+            return () => { light.n-- }
+        }}
+        const a = new UiConfigRendererAgent(um)
+        a.codeMode = true
+        a.appendChild(button)
+        const run = a.run(`await h.press('add'); await h.press('add')`, 'two')
+        await new Promise(r => setTimeout(r, 10))
+        // the person presses it meanwhile, with their own args (a click event)
+        await UiConfigMethods.PerformAction(undefined, button.onClick as any, [{}] as any, button, undefined, um)
+        release()
+        await run
+        expect(a.history()).toBe('#0 Add (by person)\n#1 script: two (2 changes) (by agent)')
+    })
+
     test('a tool call tells what the person changed while it ran, before that is seen', async() => {
         const {agent, root, um} = scene()
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig

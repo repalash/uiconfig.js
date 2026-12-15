@@ -711,9 +711,12 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         this._agentProps.add(args)
         const um = this.undoManager, before = new Set(um?.stack)
         await this.methods.clickButton(n.config, {args})
-        // a button that sends no args: the new steps of this button
-        if (um) for (const st of um.stack) {
-            if (before.has(st) || (st as Step)?.uid !== n.config) continue
+        if (!um) return
+        // the step that keeps these args is the agent's (a person's press of the same button meanwhile has its own
+        // args); a button that sends no args (sendArgs: false) gives no args to tell them apart: its new steps
+        const added = um.stack.filter(st => !before.has(st) && (st as Step)?.uid === n.config)
+        const own = added.filter(st => (st as any).args === args)
+        for (const st of own.length ? own : added) {
             this._agentSteps.add(st)
             this._scriptSteps?.add(st)
         }
