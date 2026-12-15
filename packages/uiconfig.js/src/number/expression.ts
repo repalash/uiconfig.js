@@ -83,6 +83,24 @@ function rewriteSuffixes(text: string, units: NumberExpressionUnits): string {
     return out.replace(new RegExp(`(${UNIT_CALL}\\([^()]*\\))\\s*(?=${UNIT_CALL}\\()`, 'g'), '$1+')
 }
 
+/** A number with a unit, as {@link rewriteSuffixes} writes it */
+function isUnitCall(node: jsep.Expression): node is jsep.CallExpression {
+    const callee = (node as jsep.CallExpression).callee
+    return node.type === 'CallExpression' && callee.type === 'Identifier' && (callee as jsep.Identifier).name === UNIT_CALL
+}
+
+/** Converts a number with a unit to the field's unit; `sign` is the sign typed before the number */
+function evaluateUnitCall(node: jsep.CallExpression, units: NumberExpressionUnits, sign = 1): number {
+    const args = node.arguments
+    if (args.length !== 2 || args[1].type !== 'Literal') throw new Error('unknown unit')
+    const value = sign * evaluateNode(args[0], units)
+    const id = (args[1] as jsep.Literal).value
+    const own = findNumberUnit(units.unit, units.unitType)
+    const from = own && typeof id === 'string' ? findNumberUnit(id, own.type) : undefined
+    if (!own || !from) throw new Error(`unknown unit ${id}`)
+    return own.unit.fromBase(from.unit.toBase(value))
+}
+
 /** Evaluates a node of jsep's tree: only numbers, the constants, the functions and arithmetic */
 function evaluateNode(node: jsep.Expression, units: NumberExpressionUnits): number {
     switch (node.type) {
@@ -99,10 +117,12 @@ function evaluateNode(node: jsep.Expression, units: NumberExpressionUnits): numb
     }
     case 'UnaryExpression': {
         const {operator, argument} = node as jsep.UnaryExpression
-        const v = evaluateNode(argument, units)
-        if (operator === '-') return -v
-        if (operator === '+') return v
-        throw new Error(`unknown operator ${operator}`)
+        if (operator !== '-' && operator !== '+') throw new Error(`unknown operator ${operator}`)
+        const sign = operator === '-' ? -1 : 1
+        // the sign of a number with a unit is part of the number: -40F is converted as -40, not as 40 then negated (a
+        // conversion with an offset, as for temperatures, gives another value)
+        if (isUnitCall(argument)) return evaluateUnitCall(argument, units, sign)
+        return sign * evaluateNode(argument, units)
     }
     case 'BinaryExpression': {
         const {operator, left, right} = node as jsep.BinaryExpression
@@ -121,15 +141,7 @@ function evaluateNode(node: jsep.Expression, units: NumberExpressionUnits): numb
             if (args.length !== 1) throw new Error('not a number')
             return evaluateNode(args[0], units)
         }
-        if (name === UNIT_CALL) {
-            if (args.length !== 2 || args[1].type !== 'Literal') throw new Error('unknown unit')
-            const value = evaluateNode(args[0], units)
-            const id = (args[1] as jsep.Literal).value
-            const own = findNumberUnit(units.unit, units.unitType)
-            const from = own && typeof id === 'string' ? findNumberUnit(id, own.type) : undefined
-            if (!own || !from) throw new Error(`unknown unit ${id}`)
-            return own.unit.fromBase(from.unit.toBase(value))
-        }
+        if (name === UNIT_CALL) return evaluateUnitCall(node as jsep.CallExpression, units)
         const f = NumberExpression.Functions
         if (!Object.prototype.hasOwnProperty.call(f, name) || typeof f[name] !== 'function') throw new Error(`unknown function ${name}`)
         return f[name](...args.map(a => evaluateNode(a, units)))

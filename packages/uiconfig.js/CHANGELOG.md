@@ -19,6 +19,9 @@ uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators
   - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.
   - `NumberUnitPreferences`: the unit that each type is shown in, as the person picked it, kept in `localStorage`. `ShownUnit(unit, type)`, `Set(type, id)`, `Subscribe(listener)`.
   - `attachNumberDrag(handle, options)`: drag a handle left or right to change a value. A mouse drag locks the pointer and draws a cursor that wraps at the window edges, so the drag never stops; touch and Safari use a plain drag. Shift moves 10x and Alt 0.1x, Escape restores the start value, and a drag is one undo step. `startPointerDrag` is the drag alone.
+  - A sign typed before a number with a unit is part of the number: `-40F` in a Celsius field is -40 °C (the conversion of a temperature has an offset, so converting 40 °F and negating it gives another value).
+  - Only a sideways move changes the value of a drag: a vertical move does not start the drag, so it does not round a value finer than the step.
+  - The plain drag runs until the pointer lock engages: a lock that the browser grants late (after a permission prompt) is taken during the drag, and one granted after the drag ended is released. Before, a lock granted after 100 ms left the pointer locked and the drag stopped moving.
 - `uiconfig.js/dom` uses it:
   - A number field is a text field: it takes expressions and units (`2*pi`, `1m 20cm`). An invalid value shows the value again. ArrowUp and ArrowDown step by the `stepSize` (Shift 10x, Alt 0.1x); without one, by 1, as before.
   - A field with a `unit` has a unit after it: the person picks the unit that every field of that type shows. A unit that is not in `numberUnits` is a label. A bar and a monitor show the value with the unit.
