@@ -472,6 +472,25 @@ describe('UiConfigRendererAgent', () => {
         expect(a.info('at')).toMatchObject({min: -1, max: 1})
     })
 
+    test('children made by a function (new objects with the same uuid each time) are followed by their uuid', async() => {
+        const light = {intensity: 1}
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const root: UiObjectConfig = {type: 'folder', label: 'Light', children: [() => ({type: 'number', label: 'Intensity', uuid: 'light-intensity', property: [light, 'intensity']})]}
+        const a = new UiConfigRendererAgent(um)
+        a.appendChild(root)
+        a.outline('', 2)
+        a.seen()
+        light.intensity = 3 // a plugin, with a refresh
+        root.uiRefresh?.(true)
+        expect(a.changes()).toBe('Changed since your last turn:\n- light/intensity: 1 → 3')
+        a.seen()
+        // the person's step names an object made before
+        const field = UiConfigMethods.GetChildren(root)[0]
+        await UiConfigMethods.SetValue(field, 5, {last: true}, false, true, undefined, um)
+        expect(a.changes()).toBe('Changed since your last turn:\n- light/intensity: 3 → 5 (by person)')
+        expect(a.history()).toBe('#0 light/intensity: 3 → 5 (by person)')
+    })
+
     test('a tool call tells what the person changed while it ran, before that is seen', async() => {
         const {agent, root, um} = scene()
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig

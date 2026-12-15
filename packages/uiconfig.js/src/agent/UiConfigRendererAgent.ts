@@ -95,6 +95,13 @@ function vectorAxes(v: any): (string | number)[] | undefined {
     return undefined
 }
 
+/**
+ * A config's identity for what the agent saw: its uuid (InitUiConfig gives one; children made by a function can be new
+ * objects each time with the same uuid, as the refresh queue of uiconfig.js matches them), else the object
+ */
+type ConfigKey = string | UiObjectConfig
+const keyOf = (c: UiObjectConfig): ConfigKey => c.uuid ?? c
+
 /** The steps an undo step holds: a script's step its steps, any other step itself */
 const stepsIn = (s: Step): Step[] => Array.isArray((s as any)?.steps) ? (s as any).steps : [s]
 
@@ -196,8 +203,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     /** The names of the two tools ({@link tools}) */
     toolNames = {call: 'ui_call', script: 'ui_script'}
     private _appHelpers = new Map<string, AppHelper>()
-    private _baseline = new Map<UiObjectConfig, SeenValue>()
-    private _marked = new Set<UiObjectConfig>()
+    private _baseline = new Map<ConfigKey, SeenValue>()
+    private _marked = new Set<ConfigKey>()
     private _agentSteps = new WeakSet<object>()
     // the props of the agent's set-value steps and the args of its presses: an undo step keeps them, so the agent knows
     // its own steps from the person's, also when the person changes something while the agent waits
@@ -272,8 +279,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             seen.add(c)
             this.removeRefreshListener(c)
             if (c.parentOnChange && this._ownParentHandlers.has(c.parentOnChange)) c.parentOnChange = undefined
-            this._baseline.delete(c)
-            this._marked.delete(c)
+            this._baseline.delete(keyOf(c))
+            this._marked.delete(keyOf(c))
             if (this._isFolder(c)) UiConfigMethods.GetChildren(c).forEach(detach)
         }
         detach(config)
@@ -546,7 +553,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (this._isFolder(c)) return `${n.path}/ · ${label} (${type}, ${UiConfigMethods.GetChildren(c).length})`
         if (type === 'button') return `${n.path} · ${label} (button)`
         const seen = seenValue(this._read(c))
-        this._baseline.set(c, seen)
+        this._baseline.set(keyOf(c), seen)
         const value = seen.text
         const extra: string[] = [type]
         if (['slider', 'number', 'vec', 'vec2', 'vec3', 'vec4'].includes(type) && c.bounds !== undefined) {
@@ -602,7 +609,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     get(path: string): any {
         const n = this._node(path)
         const v = this._read(n.config)
-        this._baseline.set(n.config, seenValue(v))
+        this._baseline.set(keyOf(n.config), seenValue(v))
         return v
     }
 
@@ -642,7 +649,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 // the panels that show it draw the new value, as after an undo (SetValue runs the change handlers only)
                 c.uiRefresh?.(false)
                 const seen = seenValue(this._read(c))
-                this._baseline.set(c, seen)
+                this._baseline.set(keyOf(c), seen)
                 const now = seen.text
                 const clamped = next !== given ? ` (${agentValueText(given)} is outside ${this._boundsText(c)})` : ''
                 out.push(`${p}: ${agentValueText(before)} → ${now}${clamped}`)
@@ -683,10 +690,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const marked = new Set([...this._marked, ...byConfig.keys()])
         if (marked.size) {
             this._walk((n) => {
-                if (!marked.has(n.config) || this._isFolder(n.config) || n.config.type === 'button') return
+                const k = keyOf(n.config)
+                if (!marked.has(k) || this._isFolder(n.config) || n.config.type === 'button') return
                 // the value the agent saw, else the first undo step's: a refresh alone says only "maybe changed"
-                const step = byConfig.get(n.config)
-                const from = this._baseline.get(n.config) ?? step?.from
+                const step = byConfig.get(k)
+                const from = this._baseline.get(k) ?? step?.from
                 const to = seenValue(this._read(n.config))
                 if (from === undefined || from.key === to.key) return
                 // a change the short text does not show (1 and 1.00001): all of both, when that is short
@@ -713,7 +721,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     seen(): void {
-        for (const c of new Set([...this._marked, ...this._stepsSinceSeen().keys()])) if (this._baseline.has(c)) this._baseline.set(c, seenValue(this._read(c)))
+        const marked = new Set([...this._marked, ...this._stepsSinceSeen().keys()])
+        if (marked.size) this._walk((n) => {
+            const k = keyOf(n.config)
+            if (marked.has(k) && this._baseline.has(k)) this._baseline.set(k, seenValue(this._read(n.config)))
+        }, true)
         this._marked.clear()
         this._seenSteps = this._doneSteps()
     }
@@ -754,7 +766,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         }
         await new Promise(r => setTimeout(r, 0)) // the undo presets set the value asynchronously
         // what the agent undid or redid, it knows: not a change of the person's
-        for (const st of steps.flatMap(stepsIn)) if (st.uid) this._baseline.set(st.uid, seenValue(this._read(st.uid)))
+        for (const st of steps.flatMap(stepsIn)) if (st.uid) this._baseline.set(keyOf(st.uid), seenValue(this._read(st.uid)))
         return steps.map(s => (undo ? 'undid ' : 'redid ') + this._stepText(s, paths))
     }
 
@@ -881,14 +893,14 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     private _pathsOf() {
-        const paths = new Map<UiObjectConfig, string>()
-        this._walk((n) => { paths.set(n.config, n.path) }, true)
+        const paths = new Map<ConfigKey, string>()
+        this._walk((n) => { paths.set(keyOf(n.config), n.path) }, true)
         return paths
     }
 
-    private _stepText(s: Step | undefined, paths: Map<UiObjectConfig, string>) {
+    private _stepText(s: Step | undefined, paths: Map<ConfigKey, string>) {
         const by = s && this._isAgent(s) ? 'agent' : 'person'
-        if (s && 'val' in s && s.uid) return `${paths.get(s.uid) ?? UiConfigMethods.GetLabel(s.uid)}: ${agentValueText(s.lastVal)} → ${agentValueText(s.val)} (by ${by})`
+        if (s && 'val' in s && s.uid) return `${paths.get(keyOf(s.uid)) ?? UiConfigMethods.GetLabel(s.uid)}: ${agentValueText(s.lastVal)} → ${agentValueText(s.val)} (by ${by})`
         return `${s?.label ?? (s?.uid ? UiConfigMethods.GetLabel(s.uid) : s?.type) ?? 'step'} (by ${by})`
     }
 
@@ -911,19 +923,19 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
 
     /** The configs of the undo steps since seen(): who changed each last, and its value before the first step */
     private _stepsSinceSeen() {
-        const steps = new Map<UiObjectConfig, {by: string, from?: SeenValue}>()
+        const steps = new Map<ConfigKey, {by: string, from?: SeenValue}>()
         const {done, undone} = this._stepsSince()
         // an undone step: its value was the one it set (the agent's own undo() marks what it undid seen)
         // a script's step: the steps it holds, the last one first when undone
         for (const group of undone) for (const s of [...stepsIn(group)].reverse()) {
             if (!s?.uid) continue
-            const first = steps.get(s.uid)
-            steps.set(s.uid, {by: 'person', from: first ? first.from : 'val' in s ? seenValue(s.val) : undefined})
+            const first = steps.get(keyOf(s.uid))
+            steps.set(keyOf(s.uid), {by: 'person', from: first ? first.from : 'val' in s ? seenValue(s.val) : undefined})
         }
         for (const group of done) for (const s of stepsIn(group)) {
             if (!s?.uid) continue
-            const first = steps.get(s.uid)
-            steps.set(s.uid, {by: this._isAgent(group) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
+            const first = steps.get(keyOf(s.uid))
+            steps.set(keyOf(s.uid), {by: this._isAgent(group) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
         }
         return steps
     }
@@ -938,9 +950,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     /** A refresh of a config marks it (and its settings, for a deep refresh) as maybe changed */
     protected _createRefreshListener(config: UiObjectConfig): UiRefreshListener {
         return (deep = false) => {
-            this._marked.add(config)
+            this._marked.add(keyOf(config))
             if (deep && this._isFolder(config)) {
-                const mark = (c: UiObjectConfig) => { this._marked.add(c); if (this._isFolder(c)) UiConfigMethods.GetChildren(c).forEach(mark) }
+                const mark = (c: UiObjectConfig) => { this._marked.add(keyOf(c)); if (this._isFolder(c)) UiConfigMethods.GetChildren(c).forEach(mark) }
                 UiConfigMethods.GetChildren(config).forEach(mark)
             }
         }
