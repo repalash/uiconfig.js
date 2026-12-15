@@ -793,6 +793,28 @@ describe('UiConfigRendererAgent', () => {
         expect(obj.x).toBe(1)
     })
 
+    test('a config in two folders: a change and its undo run the handlers of the folder it was changed in', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn(), bChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.appendChild({type: 'folder', label: 'A', onChange: aChange, children: [x]})
+        agent.appendChild({type: 'folder', label: 'B', onChange: bChange, children: [x]})
+        await agent.set('a/x', 2)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([1, 0])
+        agent.outline() // a walk of the whole tree (undo and history walk it too)
+        await agent.undo()
+        await agent.redo()
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([3, 0])
+        um.undo() // the person
+        await new Promise(r => setTimeout(r, 0))
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([4, 0])
+        // through the other path: B's handlers
+        await agent.set('b/x', 5)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([4, 1])
+    })
+
     test('a setting moved to another folder runs the handlers of its new folder', async() => {
         const obj = {x: 1}
         const aChange = vi.fn(), bChange = vi.fn()

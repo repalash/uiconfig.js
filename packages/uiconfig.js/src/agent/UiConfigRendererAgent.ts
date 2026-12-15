@@ -216,6 +216,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // the props of the agent's set-value steps and the args of its presses: an undo step keeps them, so the agent knows
     // its own steps from the person's, also when the person changes something while the agent waits
     private _agentProps = new WeakSet<object>()
+    // the path (folders and config) each set() step was made in: its undo runs the handlers of those folders
+    private _stepChains = new WeakMap<object, UiObjectConfig[]>()
     // the undo steps done at seen(): a step done since is new (or replaced one, an edit that merged into it), a step
     // not done any more was undone
     private _seenSteps = new Set<object>()
@@ -399,6 +401,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         // object, then the settings of that object)
         const replay = async(list: any[], undo: boolean) => {
             for (const c of list) {
+                this._rebind(c)
                 const r = resolve(c)
                 await (undo ? r.undo() : r.redo())
             }
@@ -491,13 +494,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             const used = new Set<string>()
             for (const c of configs) {
                 if (!c) continue
-                if (parent) {
-                    UiConfigMethods.SetupPropertyForwarding(c, parent)
-                    // a change runs onChange of the folders that hold it, as in a panel (Tweakpane sets the same
-                    // handler on the children it draws): kept when another renderer set one; the agent's own follows
-                    // the config to another folder
-                    if (!c.parentOnChange || this._ownParentHandlers.has(c.parentOnChange)) c.parentOnChange = this._parentHandler(parent)
-                }
+                // the folder handlers (parentOnChange) are set by the changes (set, press) for the path they use: a
+                // config at two places runs the handlers of the folder it was changed in, also on undo
+                if (parent) UiConfigMethods.SetupPropertyForwarding(c, parent)
                 // a config with children and no type is a folder; InitUiConfig would make it an input
                 if (c.type === undefined && c.children !== undefined) c.type = 'folder'
                 UiConfigMethods.InitUiConfig(c)
@@ -527,6 +526,27 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const c = n.config
         // a monitor is a readout in every panel (Tweakpane's monitor blade, uiconfig.js/dom's readout)
         return c.type === 'monitor' || !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) || n.parents.some(f => !!getOrCall(f.disabled, f))
+    }
+
+    /**
+     * Points the folder handlers along a path (the root's folder down to the config) at the folders of that path, so a
+     * change runs onChange of the folders that hold it, as in a panel (Tweakpane sets the same handler on the children
+     * it draws). A handler another renderer set is kept.
+     */
+    private _bindChain(chain: UiObjectConfig[]) {
+        for (let i = 1; i < chain.length; i++) {
+            const c = chain[i]
+            if (!c.parentOnChange || this._ownParentHandlers.has(c.parentOnChange)) c.parentOnChange = this._parentHandler(chain[i - 1])
+        }
+    }
+
+    /** Before an undo or redo of the agent's step: the folders of the path it was made in, while they still hold it */
+    private _rebind(step: any) {
+        const chain = step?.props ? this._stepChains.get(step.props) : undefined
+        if (!chain) return
+        const holds = (folder: UiObjectConfig, c: UiObjectConfig) => UiConfigMethods.GetChildren(folder).some(x => x === c || !!c.uuid && x.uuid === c.uuid)
+        for (let i = 1; i < chain.length; i++) if (!holds(chain[i - 1], chain[i])) return // moved since: the handlers of where it is now
+        this._bindChain(chain)
     }
 
     /** The `parentOnChange` of the children of a folder: the change event goes to the folder's handlers */
@@ -682,6 +702,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 const next = this._clamp(c, given)
                 const props = {last: true}
                 this._agentProps.add(props)
+                const chain = [...n.parents, c]
+                this._bindChain(chain)
+                this._stepChains.set(props, chain)
                 await this.methods.setValue(c as UiObjectConfig<any>, next, props)
                 const um = this.undoManager
                 if (um && this._scriptSteps) for (let i = um.sp; i >= 0 && i > um.sp - 20; i--) {
@@ -704,6 +727,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     async press(path: string): Promise<void> {
         const n = this._node(path)
         if (n.config.type !== 'button') throw new Error(`${path}: not a button (set() changes a setting)`)
+        this._bindChain([...n.parents, n.config])
         // as set(): what the panel shows disabled, the agent cannot press
         if (this._readOnly(n)) throw new Error(`${path}: read-only (disabled)`)
         // the step it records (an undoable action) keeps these args: the agent's, as in set()
@@ -805,6 +829,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             // agent waits for each step (an async action, a script's step) before the next, and before it answers
             if (undo) um.sp--; else um.sp++
             steps.push(s)
+            this._rebind(s)
             const cmd = um._rc(s as JSUndoManagerCommand)
             await (undo ? cmd.undo() : cmd.redo())
         }
