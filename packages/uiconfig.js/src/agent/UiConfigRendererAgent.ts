@@ -537,7 +537,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const n = this._node(path)
         // as set(): what the panel shows disabled, the agent cannot press
         if (this._readOnly(n)) throw new Error(`${path}: read-only (disabled)`)
+        const um = this.undoManager, top = um?.stack[um.sp]
         await this.methods.clickButton(n.config)
+        // the step it recorded (an undoable action) is the agent's, as in set()
+        const step = um?.stack[um.sp]
+        if (step && step !== top) this._agentSteps.add(step)
     }
 
     changes(limit = 8): string {
@@ -625,8 +629,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     /** A value as the setting takes it: of the current value's type; an object value (a color, a vector) on a copy */
     private _convert(c: UiObjectConfig, current: any, v: any) {
         if (c.type === 'dropdown') {
-            const option = this._options(c).find(o => o.label === v || o.value === v)
-            if (option) return option.value
+            // only its options, as the panels offer them
+            const options = this._options(c)
+            const option = options.find(o => o.label === v || o.value === v)
+            if (!option) throw new Error(`not an option: ${agentValueText(v)}; options: ${options.map(o => o.label).join(' | ')}`)
+            return option.value
         }
         if (typeof current === 'boolean' && typeof v !== 'boolean') throw new Error(`a true/false setting, not ${agentValueText(v)}`)
         if (typeof current === 'number' && typeof v !== 'number') {

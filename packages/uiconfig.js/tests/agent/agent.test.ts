@@ -494,6 +494,28 @@ describe('UiConfigRendererAgent', () => {
         expect(state.made).toBe(1)
     })
 
+    test('a dropdown takes only its options', async() => {
+        const {agent, diamond, onChange} = scene()
+        expect(await agent.set('scene/diamond/cut', 'Princess')).toEqual(['scene/diamond/cut: not set (not an option: "Princess"; options: Round | Oval)'])
+        expect(await agent.set('scene/diamond/cut', {shape: 'round'})).toEqual([expect.stringMatching(/^scene\/diamond\/cut: not set \(not an option/)])
+        expect(diamond.cut).toBe('round')
+        expect(await agent.set('scene/diamond/cut', 'oval')).toEqual(['scene/diamond/cut: "round" → "oval"'])
+        expect(onChange).not.toHaveBeenCalled()
+    })
+
+    test('an undoable press is the agent\'s step in the history', async() => {
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        const state = {n: 0}
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'button', label: 'Add', onClick: () => { state.n++; return () => { state.n-- } }},
+        ]})
+        await agent.press('r/add')
+        expect(agent.history()).toBe('#0 Add (by agent)')
+        expect(await agent.undo()).toEqual(['undid Add (by agent)'])
+        expect(state.n).toBe(0)
+    })
+
     test('agentValueText', () => {
         expect(agentValueText(0.123456)).toBe('0.1235')
         expect(agentValueText(new Color(0, 0, 1))).toBe('#0000ff')

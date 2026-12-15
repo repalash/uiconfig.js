@@ -5,7 +5,7 @@ uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators
 ## [Unreleased]
 - `uiconfig.js/agent`, a new entry: `UiConfigRendererAgent`, a renderer for an AI agent. It draws no UI: an agent's scripts call its helpers to read and change the settings as a panel does.
   - `outline(path?, depth)`, `find(query)`, `get(path)`, `info(path)`: the settings, addressed by paths of label slugs (`diamond/dispersion`), one line each with the value, type, bounds, unit and options. Hidden settings are left out of the lists, and still answer by their path.
-  - `set(path, value)` or `set({path: value})`: through `UiConfigMethods.setValue`, so change handlers run and the undo manager records it. A color takes `"#rrggbb"`, a vector `[x, y, z]`, a dropdown an option's label or value; a value of the wrong type is refused. `press(path)` presses a button.
+  - `set(path, value)` or `set({path: value})`: through `UiConfigMethods.setValue`, so change handlers run and the undo manager records it. A color takes `"#rrggbb"`, a vector `[x, y, z]`, a dropdown an option's label or value (anything else is refused, as the panels offer only the options); a value of the wrong type is refused. `press(path)` presses a button; an undoable press is the agent's step in `history()`, as a change by `set()` is.
   - `history()`, `undo(n)`, `redo(n)`: the undo steps, by the agent or the person (pass the app's undo manager so both share one).
   - `changes()` and `seen()`: what changed since the agent's last turn, from the values it saw (refreshes and undo steps tell which settings may have changed); many changes as counts per folder.
   - `help()` and `agentHelperDocs`: the helpers, from one list, for an agent and for an app's tool descriptions.
