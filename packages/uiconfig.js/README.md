@@ -719,8 +719,9 @@ An ES module (`dist/number.mjs`, with jsep as a dependency); it is not in the UM
 ## An agent renderer: `uiconfig.js/agent`
 
 `UiConfigRendererAgent` is a renderer for an AI agent (Claude, for example). It draws nothing; the agent reads and
-changes the settings with its helpers, from a script, as a person does in a panel: change handlers run, and the undo
-manager records each change. Give it the undo manager of the app's panel, and the person and the agent share one
+changes the settings with its helpers, from a script, as a person does in a panel: change handlers run, the undo
+manager records each change, and a value outside a setting's bounds is kept at the nearest one, as a field keeps a typed
+value. Give it the undo manager of the app's panel, and the person and the agent share one
 history.
 
 ```ts

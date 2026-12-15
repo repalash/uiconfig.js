@@ -102,6 +102,32 @@ describe('UiConfigRendererAgent', () => {
         expect(um.sp).toBe(4) // the index of the 5th step
     })
 
+    test('set: a value outside the bounds is kept at the nearest one, as the fields do; the result line says so', async() => {
+        const {diamond, camera, agent} = scene()
+        expect(await agent.set('scene/diamond/dispersion', 0.5)).toEqual(['scene/diamond/dispersion: 0.02 → 0.1 (0.5 is outside 0…0.1)'])
+        expect(diamond.dispersion).toBe(0.1)
+        expect(await agent.set('scene/diamond/dispersion', '-1')).toEqual(['scene/diamond/dispersion: 0.1 → 0 (-1 is outside 0…0.1)'])
+        expect(await agent.set('scene/diamond/dispersion', 0.05)).toEqual(['scene/diamond/dispersion: 0 → 0.05'])
+        // a number without bounds takes any value
+        expect(await agent.set('scene/camera/fov-2', 500)).toEqual(['scene/camera/fov-2: 25 → 500'])
+        expect(camera.fov).toBe(500)
+
+        // a slider without bounds is 0 to 1; a vector keeps each component in the bounds, and the value given is not changed
+        const light = {intensity: 0.5, offset: new Vector3(0, 0, 0)}
+        const given = [2, -3, 0.5]
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'folder', label: 'Light', children: [
+            {type: 'slider', label: 'Intensity', property: [light, 'intensity']},
+            {type: 'vec3', label: 'Offset', property: [light, 'offset'], bounds: [-1, 1]},
+        ]})
+        expect(await a.set('light/intensity', 3)).toEqual(['light/intensity: 0.5 → 1 (3 is outside 0…1)'])
+        const [line] = await a.set('light/offset', given)
+        expect(line).toMatch(/is outside -1…1\)$/)
+        expect([light.offset.x, light.offset.y, light.offset.z]).toEqual([1, -1, 0.5])
+        expect(given).toEqual([2, -3, 0.5])
+        expect(await a.set('light/offset', [0.2, 0.3, 0.4])).toEqual([expect.not.stringMatching(/outside/)])
+    })
+
     test('press a button', async() => {
         const {agent, reset} = scene()
         await agent.press('scene/diamond/reset')

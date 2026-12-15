@@ -24,7 +24,7 @@ export const agentHelperDocs: AgentHelperDoc[] = [
     {name: 'outline', signature: 'outline(path?: string, depth = 1): string', description: 'The settings under a folder (all roots without a path), one per line: path · label: value (type, bounds, unit). Folders deeper than depth show only their size.'},
     {name: 'find', signature: 'find(query: string, limit = 20): string', description: 'The settings whose label or path contains every word of the query, as outline lines.'},
     {name: 'get', signature: 'get(path: string): any', description: 'The value of a setting (a copy).'},
-    {name: 'set', signature: 'set(path: string, value: any) | set({[path]: value}): Promise<string[]>', description: 'Changes settings as the panel does: change handlers run, undo records it. A color takes "#rrggbb", a vector [x, y, z], a dropdown an option\'s label or value. One result line per setting.'},
+    {name: 'set', signature: 'set(path: string, value: any) | set({[path]: value}): Promise<string[]>', description: 'Changes settings as the panel does: change handlers run, undo records it, a value outside the bounds is kept at the nearest one. A color takes "#rrggbb", a vector [x, y, z], a dropdown an option\'s label or value. One result line per setting.'},
     {name: 'press', signature: 'press(path: string): Promise<void>', description: 'Presses a button.'},
     {name: 'info', signature: 'info(path: string): object', description: 'All about one setting: path, label, type, value, bounds, step, unit, options, readOnly, hidden.'},
     {name: 'changes', signature: 'changes(limit = 8): string', description: 'What changed since the last seen(): each setting from → to, by the agent or the person; many changes as counts per folder and the undo steps.'},
@@ -517,7 +517,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 const n = this._node(path), {config: c, path: p} = n
                 if (this._readOnly(n)) throw new Error('read-only')
                 const before = this._read(c)
-                const next = this._convert(c, before, v)
+                const given = this._convert(c, before, v)
+                const next = this._clamp(c, given)
                 const um = this.undoManager, top = um?.stack[um.sp]
                 await this.methods.setValue(c as UiObjectConfig<any>, next, {last: true})
                 // the step it recorded: a new one on top, or the last one replaced (an edit of the same setting)
@@ -525,7 +526,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 if (step && step !== top) this._agentSteps.add(step)
                 const now = agentValueText(this._read(c))
                 this._baseline.set(c, now)
-                out.push(`${p}: ${agentValueText(before)} → ${now}`)
+                const clamped = next !== given ? ` (${agentValueText(given)} is outside ${this._boundsText(c)})` : ''
+                out.push(`${p}: ${agentValueText(before)} → ${now}${clamped}`)
             } catch (e: any) {
                 out.push(`${path}: not set (${e?.message ?? e})`)
             }
@@ -651,6 +653,29 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             return copy
         }
         return v
+    }
+
+    /**
+     * A value kept in the bounds of the setting, as the fields of the panels keep a typed one: a number (a slider is 0 to 1
+     * without bounds), or each component of a vector. The same value when it is inside them.
+     */
+    private _clamp(c: UiObjectConfig, v: any) {
+        if (c.type === 'dropdown') return v
+        const {min, max} = UiConfigMethods.GetBounds(c, c.type !== 'slider')
+        const clamp = (n: number) => Math.min(max, Math.max(min, n))
+        if (typeof v === 'number') return clamp(v)
+        if (!v || typeof v !== 'object' || !['vec', 'vec2', 'vec3', 'vec4'].includes(c.type ?? '')) return v
+        const axes: (string | number)[] = Array.isArray(v) ? v.map((_: any, i: number) => i) : ['x', 'y', 'z', 'w'].filter(a => typeof v[a] === 'number')
+        if (axes.every(a => clamp(v[a]) === v[a])) return v
+        // on a copy: the value given can be the agent's own (an array) or one _convert made
+        const out: any = Array.isArray(v) ? [...v] : typeof v.clone === 'function' ? v.clone() : {...v}
+        for (const a of axes) out[a] = clamp(out[a])
+        return out
+    }
+
+    private _boundsText(c: UiObjectConfig) {
+        const {min, max} = UiConfigMethods.GetBounds(c, c.type !== 'slider')
+        return `${agentValueText(min)}…${agentValueText(max)}`
     }
 
     private _pathsOf() {
