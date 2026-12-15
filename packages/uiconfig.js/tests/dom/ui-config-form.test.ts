@@ -262,6 +262,20 @@ describe('UiConfigForm', () => {
         expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 7 (by person)')
     })
 
+    test('a form that shares a config with the agent renderer shows the value the agent set', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const form = new UiConfigForm([field])
+        const agent = new UiConfigRendererAgent()
+        agent.appendChild(field)
+        const [input] = row(form, 'Radius').inputs
+        expect(input.value).toBe('1')
+        await agent.set('radius', 6)
+        await new Promise(r => setTimeout(r, 50))
+        expect(row(form, 'Radius').inputs[0].value).toBe('6')
+    })
+
     test('children with only a path use the binding of their folder, also in a nested folder', () => {
         const person = {name: {first: 'Ada'}, born: {year: 1815}}
         const form = new UiConfigForm([{type: 'folder', label: 'Person', value: person, children: [

@@ -121,6 +121,9 @@ describe('UiConfigRendererAgent', () => {
         expect(diamond.dispersion).toBe(0.1)
         expect(await agent.set('scene/diamond/dispersion', '-1')).toEqual(['scene/diamond/dispersion: 0.1 → 0 (-1 is outside 0…0.1)'])
         expect(await agent.set('scene/diamond/dispersion', 0.05)).toEqual(['scene/diamond/dispersion: 0 → 0.05'])
+        // not a number: refused, also as a number
+        expect(await agent.set('scene/camera/fov-2', NaN)).toEqual(['scene/camera/fov-2: not set (a number setting, not NaN)'])
+        expect(await agent.set('scene/camera/fov-2', Infinity)).toEqual(['scene/camera/fov-2: not set (a number setting, not Infinity)'])
         // a number without bounds takes any value
         expect(await agent.set('scene/camera/fov-2', 500)).toEqual(['scene/camera/fov-2: 25 → 500'])
         expect(camera.fov).toBe(500)

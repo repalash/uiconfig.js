@@ -620,6 +620,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 if (um && this._scriptSteps) for (let i = um.sp; i >= 0 && i > um.sp - 20; i--) {
                     if ((um.stack[i] as Step)?.props === props) { this._scriptSteps.add(um.stack[i]); break }
                 }
+                // the panels that show it draw the new value, as after an undo (SetValue runs the change handlers only)
+                c.uiRefresh?.(false)
                 const seen = seenValue(this._read(c))
                 this._baseline.set(c, seen)
                 const now = seen.text
@@ -759,6 +761,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             const hex = m[1].length === 3 ? m[1].replace(/./g, ch => ch + ch) : m[1]
             return parseInt(hex, 16)
         }
+        if (typeof current === 'number' && typeof v === 'number' && !Number.isFinite(v)) throw new Error(`a number setting, not ${agentValueText(v)}`)
         if (typeof current === 'number' && typeof v !== 'number') {
             const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
             if (!Number.isFinite(n)) throw new Error(`a number setting, not ${agentValueText(v)}`)
