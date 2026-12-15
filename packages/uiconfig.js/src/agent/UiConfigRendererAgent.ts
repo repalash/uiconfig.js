@@ -857,14 +857,23 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const um = this.undoManager
         if (!um) return []
         const paths = this._pathsOf(), steps: Step[] = []
+        // a manager that runs its commands in order (settled(), ts-browser-helpers 0.25): through it, so the agent's
+        // steps and the person's run one after the other
+        const queued = typeof (um as {settled?: unknown}).settled === 'function'
+        if (queued) await (um as unknown as {settled: () => Promise<void>}).settled()
         for (let i = 0; i < n; i++) {
             if (undo ? !um.canUndo() : !um.canRedo()) break
             const s = (undo ? um.stack[um.sp] : um.stack[um.sp + 1]) as Step
-            // as JSUndoManager.undo() and redo() do, which return the manager and drop the promise of the step: the
-            // agent waits for each step (an async action, a script's step) before the next, and before it answers
-            if (undo) um.sp--; else um.sp++
             steps.push(s)
             this._rebind(s)
+            if (queued) {
+                if (undo) um.undo(); else um.redo()
+                await (um as unknown as {settled: () => Promise<void>}).settled()
+                continue
+            }
+            // an older manager: as its undo() and redo() do, which drop the promise of the step; the agent waits for
+            // each step (an async action, a script's step) before the next, and before it answers
+            if (undo) um.sp--; else um.sp++
             const cmd = um._rc(s as JSUndoManagerCommand)
             await (undo ? cmd.undo() : cmd.redo())
         }

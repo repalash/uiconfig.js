@@ -419,8 +419,11 @@ export class UiConfigForm extends UiConfigRendererBase {
         // history() and changes()) knows the setting and its values
         const cmd = {
             uid: c, lastVal: first, val: after,
-            undo: async() => this._atDispatchDone(c, () => apply(first, true, true)),
-            redo: async() => this._atDispatchDone(c, () => apply(after, true, true)),
+            // a promise only when the change waits for its event (_atDispatchDone)
+            // eslint-disable-next-line @typescript-eslint/promise-function-async
+            undo: () => this._atDispatchDone(c, () => apply(first, true, true)),
+            // eslint-disable-next-line @typescript-eslint/promise-function-async
+            redo: () => this._atDispatchDone(c, () => apply(after, true, true)),
         }
         if (merge) um.replaceLast(cmd)
         else um.record(cmd)
@@ -438,10 +441,15 @@ export class UiConfigForm extends UiConfigRendererBase {
 
     /**
      * As {@link _atDispatch}, for a caller that waits for the change: the undo and redo of the form's steps, which the
-     * agent renderer waits for before its next step
+     * agent renderer waits for before its next step. A promise only when the change waits for the event: run now, it is
+     * done when this returns, and an undo manager that runs its commands in order goes on at once.
      */
-    private async _atDispatchDone(c: UiObjectConfig, run: () => void) {
-        if (this._runsNow(c)) return run()
+    // eslint-disable-next-line @typescript-eslint/promise-function-async -- sync when it runs now (see above)
+    private _atDispatchDone(c: UiObjectConfig, run: () => void): Promise<void> | undefined {
+        if (this._runsNow(c)) {
+            run()
+            return undefined
+        }
         return this._atEvent(c, run)
     }
 

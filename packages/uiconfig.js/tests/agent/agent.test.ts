@@ -513,6 +513,20 @@ describe('UiConfigRendererAgent', () => {
         expect(a.history()).toBe('#0 Add (by person)\n#1 script: two (2 changes) (by agent)')
     })
 
+    test('undo goes through a manager that runs its commands in order (settled()), after what is running there', async() => {
+        const {agent, diamond, um} = scene()
+        await agent.set('scene/diamond/dispersion', 0.05)
+        await agent.set('scene/diamond/dispersion', 0.07)
+        // a manager with settled() (ts-browser-helpers 0.25): the agent calls its undo() and waits for settled()
+        const calls: string[] = []
+        const undo = um.undo.bind(um)
+        ;(um as any).undo = () => { calls.push('undo'); return undo() }
+        ;(um as any).settled = async() => { calls.push('settled'); await new Promise(r => setTimeout(r, 0)) }
+        expect(await agent.undo(2)).toHaveLength(2)
+        expect(calls).toEqual(['settled', 'undo', 'settled', 'undo', 'settled'])
+        expect(diamond.dispersion).toBe(0.02)
+    })
+
     test('a tool call tells what the person changed while it ran, before that is seen', async() => {
         const {agent, root, um} = scene()
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
