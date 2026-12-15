@@ -412,6 +412,66 @@ describe('UiConfigRendererAgent', () => {
         expect([diamond.dispersion, diamond.cut, camera.fov]).toEqual([0.02, 'round', 28])
     })
 
+    test('a script that waits for the person\'s yes does not hold up the next calls', async() => {
+        const {agent, diamond} = scene()
+        agent.codeMode = true
+        let answer: (yes: boolean) => void = () => undefined
+        agent.approveScript = ({code}) => code.includes('later') ? new Promise<boolean>(r => { answer = r }) : true
+        const waiting = agent.callTool('ui_script', {code: `await h.set('scene/diamond/cut', 'Oval') // later`})
+        const next = await agent.callTool('ui_script', {code: `await h.set('scene/diamond/dispersion', 0.05)`})
+        expect(next.isError).toBeFalsy()
+        expect(diamond.dispersion).toBe(0.05)
+        expect(diamond.cut).toBe('round')
+        answer(false)
+        expect((await waiting).content.at(-1)).toMatchObject({text: 'Not run: the person refused the script.'})
+        expect((await waiting).isError).toBe(true)
+    })
+
+    test('set() refuses a folder and a button; press() refuses a setting', async() => {
+        const {agent, diamond, reset} = scene()
+        expect(await agent.set('scene/diamond', {})).toEqual(['scene/diamond: not set (a folder: outline() lists its settings)'])
+        expect(await agent.set('scene/diamond/reset', true)).toEqual(['scene/diamond/reset: not set (a button: press() it)'])
+        await expect(agent.press('scene/diamond/dispersion')).rejects.toThrow(/not a button/)
+        expect(diamond.dispersion).toBe(0.02)
+        expect(reset).not.toHaveBeenCalled()
+    })
+
+    test('what the agent undoes or redoes is not the person\'s change; the person\'s undo of a script is', async() => {
+        const {agent, um} = scene()
+        agent.codeMode = true
+        // a setting the agent never read
+        await agent.set('scene/camera/fov', 30)
+        agent.seen()
+        await agent.undo()
+        expect(agent.changes()).toBe('No changes since your last turn.')
+        await agent.redo()
+        expect(agent.changes()).toBe('No changes since your last turn.')
+        // a script's step: the agent's undo knows its settings, the person's undo is told
+        await agent.run(`await h.set('scene/diamond/dispersion', 0.05); await h.set('scene/diamond/cut', 'Oval')`, 'look')
+        agent.seen()
+        await agent.undo()
+        expect(agent.changes()).toBe('No changes since your last turn.')
+        await agent.redo()
+        agent.seen()
+        um.undo() // the person
+        await new Promise(r => setTimeout(r, 10))
+        expect(agent.changes()).toBe('Changed since your last turn:\n- scene/diamond/dispersion: 0.05 → 0.02 (by person)\n- scene/diamond/cut: "oval" → "round" (by person)')
+    })
+
+    test('another undo manager: its steps are not changes; outline and info show the bounds of a vector', async() => {
+        const {agent, root} = scene()
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
+        await UiConfigMethods.SetValue(fov, 33, {last: true}, false, true, undefined, um)
+        agent.undoManager = um
+        expect(agent.changes()).toBe('No changes since your last turn.')
+        const p = {at: [0, 0]}
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'vec2', label: 'At', property: [p, 'at'], bounds: [-1, 1]})
+        expect(a.outline()).toBe('at · At: [0,0] (vec2, -1…1)')
+        expect(a.info('at')).toMatchObject({min: -1, max: 1})
+    })
+
     test('a tool call tells what the person changed while it ran, before that is seen', async() => {
         const {agent, root, um} = scene()
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig

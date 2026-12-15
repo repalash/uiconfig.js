@@ -95,6 +95,9 @@ function vectorAxes(v: any): (string | number)[] | undefined {
     return undefined
 }
 
+/** The steps an undo step holds: a script's step its steps, any other step itself */
+const stepsIn = (s: Step): Step[] => Array.isArray((s as any)?.steps) ? (s as any).steps : [s]
+
 /** A setting changed since the agent saw it: its path, the value it saw (or the first undo step's), the value now */
 interface Changed {path: string, from?: string, to: string, by?: string}
 
@@ -199,7 +202,6 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // the props of the agent's set-value steps and the args of its presses: an undo step keeps them, so the agent knows
     // its own steps from the person's, also when the person changes something while the agent waits
     private _agentProps = new WeakSet<object>()
-    // the undo manager's sp (the index of the last step done, -1 for none) at seen()
     // the undo steps done at seen(): a step done since is new (or replaced one, an edit that merged into it), a step
     // not done any more was undone
     private _seenSteps = new Set<object>()
@@ -229,6 +231,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const kept = value ? {...value.presets} : undefined
         super.undoManager = value
         if (value && kept) Object.assign(value.presets, kept)
+        // the steps already in another history are not changes (undefined while the base constructor sets it)
+        if (this._seenSteps) this._seenSteps = this._doneSteps()
     }
 
     /**
@@ -318,7 +322,20 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * calls run one at a time, in the order they came: the steps of a script are those recorded while it runs.
      */
     async run(code: string, why = ''): Promise<unknown> {
-        return this._serial(async() => this._run(code, why))
+        if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
+        // the person's yes before the queue: a script that waits for it does not hold up other calls
+        const approved = await this._approve(code, why)
+        return this._serial(async() => this._run(approved))
+    }
+
+    /** The person's decision on a script ({@link approveScript}): the code to run, or an error with their note */
+    private async _approve(code: string, why: string) {
+        if (!this.approveScript) return {code, why, edited: false}
+        const d = await this.approveScript({code, why})
+        const decision: AgentScriptDecision = typeof d === 'boolean' ? {run: d} : d
+        if (!decision.run) throw new Error('Not run: the person refused the script' + (decision.note ? ': ' + decision.note : '.'))
+        const ran = typeof decision.code === 'string' ? decision.code : code
+        return {code: ran, why, edited: ran !== code}
     }
 
     /** Runs one after the other: a script or a tool call waits for the one before (each groups only its own steps) */
@@ -328,15 +345,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         return next
     }
 
-    private async _run(code: string, why: string): Promise<unknown> {
-        if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
-        let edited = false
-        if (this.approveScript) {
-            const d = await this.approveScript({code, why})
-            const decision: AgentScriptDecision = typeof d === 'boolean' ? {run: d} : d
-            if (!decision.run) throw new Error('Not run: the person refused the script' + (decision.note ? ': ' + decision.note : '.'))
-            if (typeof decision.code === 'string' && decision.code !== code) { code = decision.code; edited = true }
-        }
+    private async _run({code, why, edited}: {code: string, why: string, edited: boolean}): Promise<unknown> {
         const names = Object.keys(this.scope).filter(k => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'h')
         // eslint-disable-next-line @typescript-eslint/no-implied-eval
         const fn = new Function('h', ...names, `"use strict"; return (async () => {\n${code}\n})()`) as (...a: unknown[]) => Promise<unknown>
@@ -386,6 +395,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             const part = runs.length > 1 ? `, part ${i + 1} of ${runs.length}` : ''
             const group = {
                 label: `${label}${part} (${steps.length} changes)`,
+                // the steps it holds: who reads the history (changes(), undo()) knows the settings it changes
+                steps,
                 undo: async() => replay([...steps].reverse(), true),
                 redo: async() => replay(steps, false),
             }
@@ -428,16 +439,21 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * text, with the image blocks the result holds as images.
      */
     async callTool(name: string, args: Record<string, any> = {}): Promise<AgentToolResult> {
-        return this._serial(async() => this._callTool(name, args))
+        // a script waits for the person's yes before the queue (see run)
+        const isScript = name === this.toolNames.script && this.codeMode
+        let approved: Awaited<ReturnType<UiConfigRendererAgent['_approve']>> | Error | undefined
+        if (isScript) approved = await this._approve(String(args.code ?? ''), String(args.why ?? '')).catch((e: any) => e instanceof Error ? e : new Error(String(e)))
+        return this._serial(async() => this._callTool(name, args, approved))
     }
 
-    private async _callTool(name: string, args: Record<string, any>): Promise<AgentToolResult> {
+    private async _callTool(name: string, args: Record<string, any>, approved?: Awaited<ReturnType<UiConfigRendererAgent['_approve']>> | Error): Promise<AgentToolResult> {
         const changed = this.changes()
         this.seen()
         const head: AgentContent[] = changed.startsWith('No changes') ? [] : [{type: 'text', text: changed}]
         try {
             let value: unknown
-            if (name === this.toolNames.script && this.codeMode) value = await this._run(String(args.code ?? ''), String(args.why ?? ''))
+            if (approved instanceof Error) throw approved
+            if (approved) value = await this._run(approved)
             else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
             else throw new Error(`no tool "${name}"`)
             // what the agent did, it knows; what the person changed while it ran (a render that waits, a script that
@@ -533,7 +549,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         this._baseline.set(c, seen)
         const value = seen.text
         const extra: string[] = [type]
-        if (['slider', 'number'].includes(type) && c.bounds !== undefined) {
+        if (['slider', 'number', 'vec', 'vec2', 'vec3', 'vec4'].includes(type) && c.bounds !== undefined) {
             const {min, max} = UiConfigMethods.GetBounds(c, type !== 'slider')
             extra.push(`${agentValueText(min)}…${agentValueText(max)}`)
         }
@@ -595,7 +611,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const out: Record<string, unknown> = {path: n.path, label: UiConfigMethods.GetLabel(c), type}
         if (!this._isFolder(c) && type !== 'button') {
             out.value = agentValueText(this.get(path))
-            if (['slider', 'number'].includes(type)) Object.assign(out, UiConfigMethods.GetBounds(c, type !== 'slider'))
+            if (['slider', 'number', 'vec', 'vec2', 'vec3', 'vec4'].includes(type)) Object.assign(out, UiConfigMethods.GetBounds(c, type !== 'slider'))
             if (type === 'dropdown') out.options = this._options(c)
         } else if (this._isFolder(c)) out.children = UiConfigMethods.GetChildren(c).length
         out.unit = getOrCall(c.unit, c)
@@ -610,6 +626,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         for (const [path, v] of Object.entries(writes)) {
             try {
                 const n = this._node(path), {config: c, path: p} = n
+                if (this._isFolder(c)) throw new Error('a folder: outline() lists its settings')
+                if (c.type === 'button') throw new Error('a button: press() it')
                 if (this._readOnly(n)) throw new Error('read-only')
                 const before = this._read(c)
                 const given = this._convert(c, before, v)
@@ -637,6 +655,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
 
     async press(path: string): Promise<void> {
         const n = this._node(path)
+        if (n.config.type !== 'button') throw new Error(`${path}: not a button (set() changes a setting)`)
         // as set(): what the panel shows disabled, the agent cannot press
         if (this._readOnly(n)) throw new Error(`${path}: read-only (disabled)`)
         // the step it records (an undoable action) keeps these args: the agent's, as in set()
@@ -734,7 +753,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             await (undo ? cmd.undo() : cmd.redo())
         }
         await new Promise(r => setTimeout(r, 0)) // the undo presets set the value asynchronously
-        for (const s of steps) if (s.uid && this._baseline.has(s.uid)) this._baseline.set(s.uid, seenValue(this._read(s.uid)))
+        // what the agent undid or redid, it knows: not a change of the person's
+        for (const st of steps.flatMap(stepsIn)) if (st.uid) this._baseline.set(st.uid, seenValue(this._read(st.uid)))
         return steps.map(s => (undo ? 'undid ' : 'redid ') + this._stepText(s, paths))
     }
 
@@ -894,15 +914,16 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const steps = new Map<UiObjectConfig, {by: string, from?: SeenValue}>()
         const {done, undone} = this._stepsSince()
         // an undone step: its value was the one it set (the agent's own undo() marks what it undid seen)
-        for (const s of undone) {
+        // a script's step: the steps it holds, the last one first when undone
+        for (const group of undone) for (const s of [...stepsIn(group)].reverse()) {
             if (!s?.uid) continue
             const first = steps.get(s.uid)
             steps.set(s.uid, {by: 'person', from: first ? first.from : 'val' in s ? seenValue(s.val) : undefined})
         }
-        for (const s of done) {
+        for (const group of done) for (const s of stepsIn(group)) {
             if (!s?.uid) continue
             const first = steps.get(s.uid)
-            steps.set(s.uid, {by: this._isAgent(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
+            steps.set(s.uid, {by: this._isAgent(group) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
         }
         return steps
     }
