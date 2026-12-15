@@ -172,6 +172,19 @@ export const tpDropdownInputGenerator = (parent: FolderApi, config: UiObjectConf
     return i
 }
 
+/**
+ * A value from a field with a step, without the float noise of Tweakpane's step constraint (`round(v / step) * step`:
+ * 0.7 is 0.7000000000000001 and 0.5 is 0.49999999999999994 on a step of 0.01): a number, or each component of a vector
+ * with a step (its x, y, z, w params). A value on a step needs no more than 12 significant digits.
+ */
+function stepValue(v: any, params: any) {
+    const clean = (n: unknown, step: unknown) => typeof n === 'number' && Number.isFinite(n) && typeof step === 'number' && step > 0 ? +n.toPrecision(12) : n
+    if (typeof v === 'number') return clean(v, params?.step)
+    if (!v || typeof v !== 'object' || !params) return v
+    for (const a of ['x', 'y', 'z', 'w']) if (typeof v[a] === 'number') v[a] = clean(v[a], params[a]?.step ?? params.step)
+    return v
+}
+
 export const tpSliderInputGenerator = (parent: FolderApi, config: UiObjectConfig, plugin: UiConfigRendererTweakpane, params?: any) => {
     const bounds = getOrCall(config.bounds)
     const max = (bounds?.length ?? 0) >= 2 ? bounds![1] : 1
@@ -239,9 +252,12 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
                 input = parent.addInput(proxy, 'value', addParams).on('change', ev => {
                     if (proxy.listedOnChange === false) return // used in tpImageInputGenerator
                     if (live.editing) return // a liveUpdate edit ends in tpLiveTextInput, not on a refresh
+                    // a refresh reads the property; Tweakpane's step and range then can change the value it shows
+                    // (0.7 with step 0.01 is 0.7000000000000001), and that is not an edit: the property keeps its value
+                    if (proxy.refreshing) return
                     // console.log(ev.last ?? true)
                     config.dispatchMode = 'immediate' // this is required so that the value is set before the next uiRefresh.
-                    renderer.methods.setValue(config, proxy.value_ ?? proxy.value, {last: ev.last ?? true}, proxy.forceOnChange || false)
+                    renderer.methods.setValue(config, proxy.value_ ?? stepValue(proxy.value, inputParams), {last: ev.last ?? true}, proxy.forceOnChange || false)
                 })
                 if (input && typeof proxy.value === 'string') tpLiveTextInput(input as InputBindingApi<any, any>, config, renderer, live)
             }
@@ -284,9 +300,12 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
         (input?.controller_.valueController.view as TextView<any>).inputElement?.setAttribute('placeholder', getOrCall(config.placeholder) ?? '')
 
         try {
+            proxy.refreshing = true
             input.refresh()
         } catch (e) {
             console.warn(e)
+        } finally {
+            proxy.refreshing = false
         }
 
         const domChildren = getOrCall(config.domChildren, [])
