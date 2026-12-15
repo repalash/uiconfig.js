@@ -548,6 +548,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * it draws). A handler another renderer set is kept.
      */
     private _bindChain(chain: UiObjectConfig[]) {
+        // the root of the path is in no folder: a handler the agent gave it before (in a folder it left) goes
+        const root = chain[0]
+        if (root?.parentOnChange && this._ownParentHandlers.has(root.parentOnChange)) root.parentOnChange = undefined
         for (let i = 1; i < chain.length; i++) {
             const c = chain[i]
             if (!c.parentOnChange || this._ownParentHandlers.has(c.parentOnChange)) c.parentOnChange = this._parentHandler(chain[i - 1])

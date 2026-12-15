@@ -851,6 +851,28 @@ describe('UiConfigRendererAgent', () => {
         expect(agent.history()).toMatch(/^#0 [ab]\/x: 1 → 2 \(by agent\) \(undone\)/)
     })
 
+    test('a setting moved out of its folder to be a root runs no folder handler any more; another renderer\'s stays', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const a: UiObjectConfig = {type: 'folder', label: 'A', onChange: aChange, children: [x]}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild(a)
+        await agent.set('a/x', 2)
+        expect(aChange).toHaveBeenCalledTimes(1)
+        a.children = []
+        agent.appendChild(x)
+        await agent.set('x', 3)
+        expect(aChange).toHaveBeenCalledTimes(1)
+        expect(x.parentOnChange).toBeUndefined()
+        // a handler another renderer set is kept
+        const panel = vi.fn()
+        x.parentOnChange = panel
+        await agent.set('x', 4)
+        expect(x.parentOnChange).toBe(panel)
+        expect(panel).toHaveBeenCalledTimes(1)
+    })
+
     test('a setting moved to another folder runs the handlers of its new folder', async() => {
         const obj = {x: 1}
         const aChange = vi.fn(), bChange = vi.fn()
