@@ -415,7 +415,12 @@ export class UiConfigForm extends UiConfigRendererBase {
         const merge = !!u && u.config === c && u.obj === obj && u.key === key && um.peek() === u.cmd && (continuing || now - u.time < 1000)
         const first = merge && u ? u.before : before
         const after = clonePrimitive(value)
-        const cmd = {undo: () => this._atDispatch(c, () => apply(first, true, true)), redo: () => this._atDispatch(c, () => apply(after, true, true))}
+        // uid, lastVal and val as the set-value steps of uiconfig.js: who reads the undo history (the agent renderer's
+        // history() and changes()) knows the setting and its values
+        const cmd = {
+            uid: c, lastVal: first, val: after,
+            undo: () => this._atDispatch(c, () => apply(first, true, true)), redo: () => this._atDispatch(c, () => apply(after, true, true)),
+        }
         if (merge) um.replaceLast(cmd)
         else um.record(cmd)
         this._undo = {config: c, obj, key, cmd, time: now, before: first}

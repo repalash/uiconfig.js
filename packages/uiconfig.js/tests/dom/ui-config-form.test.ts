@@ -184,6 +184,25 @@ describe('UiConfigForm', () => {
         expect(events).toEqual([['field', 4, 1], ['folder', 4, 1]])
     })
 
+    test('its undo steps name the setting and its values: the agent renderer sees the person\'s edits', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const folder: UiObjectConfig = {type: 'folder', label: 'Shape', children: [field]}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form = new UiConfigForm([folder], {undoManager})
+        const agent = new UiConfigRendererAgent(undoManager)
+        agent.appendChild(folder)
+        agent.outline('', 2)
+        agent.seen()
+        const [input] = row(form, 'Radius').inputs
+        input.value = '4'
+        input.fire('change')
+        expect(agent.changes()).toBe('Changed since your last turn:\n- shape/radius: 1 → 4 (by person)')
+        expect(agent.history()).toBe('#0 shape/radius: 1 → 4 (by person)')
+        expect(undoManager.stack[0]).toMatchObject({uid: field, lastVal: 1, val: 4})
+    })
+
     test('children with only a path use the binding of their folder, also in a nested folder', () => {
         const person = {name: {first: 'Ada'}, born: {year: 1815}}
         const form = new UiConfigForm([{type: 'folder', label: 'Person', value: person, children: [

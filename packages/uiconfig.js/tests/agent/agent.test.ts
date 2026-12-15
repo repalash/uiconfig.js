@@ -145,6 +145,14 @@ describe('UiConfigRendererAgent', () => {
         expect(await agent.set('scene/diamond/color', [1, 0, 0])).toEqual(['scene/diamond/color: #ffffff → #ff0000'])
         expect(diamond.color.getHexString()).toBe('ff0000')
 
+        // a plain object ({x, y}): some components by name, the others kept
+        const pt = {at: {x: 1, y: 2}}
+        const p = new UiConfigRendererAgent()
+        p.appendChild({type: 'vec2', label: 'At', property: [pt, 'at']})
+        expect(await p.set('at', {y: 4})).toEqual(['at: [1, 2] → [1, 4]'])
+        expect(pt.at).toEqual({x: 1, y: 4})
+        expect(await p.set('at', {y: 'b'})).toEqual(['at: not set (y is not a number: "b")'])
+
         // a tuple of numbers
         const s = {size: [1, 2]}
         const a = new UiConfigRendererAgent()

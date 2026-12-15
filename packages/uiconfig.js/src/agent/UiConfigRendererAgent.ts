@@ -721,8 +721,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             return n
         }
         const isArray = Array.isArray(v)
-        if (!isArray && v && typeof v === 'object' && v.constructor === current.constructor) {
-            // a value of its own type (from a script): taken as it is, when its numbers are numbers
+        if (!isArray && v && typeof v === 'object' && v.constructor === current.constructor && v.constructor !== Object) {
+            // a value of its own class (a Vector3 from a script): taken as it is, when its numbers are numbers; a plain
+            // object ({y: 4}) is a change of some components, below
             for (const a of axes) num(v[a], a)
             return v
         }
