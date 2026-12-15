@@ -203,6 +203,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // the undo steps done at seen(): a step done since is new (or replaced one, an edit that merged into it), a step
     // not done any more was undone
     private _seenSteps = new Set<object>()
+    // scripts and tool calls, one at a time; the steps of the script that runs
+    private _queue: Promise<unknown> = Promise.resolve()
+    private _scriptSteps?: Set<object>
     // the parentOnChange that the agent gives the children of each folder, and the ones it gave (see _walk)
     private _parentHandlers = new WeakMap<UiObjectConfig, ChangeHandler>()
     private _ownParentHandlers = new WeakSet<ChangeHandler>()
@@ -311,10 +314,21 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * helpers are one undo step ("script: <why>"): its set() and press() steps, and the steps app helpers record with
      * {@link recordStep}. A change the person makes in a panel while the script waits stays the person's own step, where it
      * happened: the script is then one step for each part before and after it (an undo takes each change back to the
-     * value it changed), and
-     * changes a script makes directly on objects are not in the undo history.
+     * value it changed), and changes a script makes directly on objects are not in the undo history. Scripts and tool
+     * calls run one at a time, in the order they came: the steps of a script are those recorded while it runs.
      */
     async run(code: string, why = ''): Promise<unknown> {
+        return this._serial(async() => this._run(code, why))
+    }
+
+    /** Runs one after the other: a script or a tool call waits for the one before (each groups only its own steps) */
+    private async _serial<T>(fn: () => Promise<T>): Promise<T> {
+        const next = this._queue.then(fn)
+        this._queue = next.catch(() => undefined)
+        return next
+    }
+
+    private async _run(code: string, why: string): Promise<unknown> {
         if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
         let edited = false
         if (this.approveScript) {
@@ -326,33 +340,36 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const names = Object.keys(this.scope).filter(k => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'h')
         // eslint-disable-next-line @typescript-eslint/no-implied-eval
         const fn = new Function('h', ...names, `"use strict"; return (async () => {\n${code}\n})()`) as (...a: unknown[]) => Promise<unknown>
-        const start = this.undoManager?.sp ?? -1
+        const steps = new Set<object>()
+        this._scriptSteps = steps
         try {
             const value = await fn(this.helpers, ...names.map(k => this.scope[k]))
             return edited ? [`The person edited the script before it ran; what ran:\n${code}`, value] : value
         } finally {
-            this._groupSteps(start, 'script' + (why ? ': ' + why : ''))
+            this._scriptSteps = undefined
+            this._groupSteps(steps, 'script' + (why ? ': ' + why : ''))
         }
     }
 
     /**
-     * The agent's undo steps after `start` as one step (a script's), so one undo takes the whole script back. The steps
-     * of the person (in a panel, while the script waited for a helper) stay their own, before it.
+     * A script's undo steps (`own`: those it recorded, found by identity, so a full history that drops its oldest steps
+     * does not move them) as one step, so one undo takes the whole script back. A step of the person between two of them
+     * (in a panel, while the script waited for a helper) stays where it is, and parts the script.
      */
-    private _groupSteps(start: number, label: string) {
+    private _groupSteps(own: Set<object>, label: string) {
         const um = this.undoManager
-        if (!um || um.sp <= start) return
-        const all = um.stack.slice(start + 1, um.sp + 1)
-        // the runs of the agent's steps, in the order of the history: a person's step between two of them stays where
-        // it is (an undo takes back each change from the value it changed), and parts the script
-        const runs: any[][] = []
-        let run: any[] | undefined
-        for (const st of all) {
-            if (!this._isAgent(st)) { run = undefined; continue }
-            if (!run) runs.push(run = [])
-            run.push(st)
+        if (!um || own.size < 2) return
+        // the runs of the script's steps among the steps done, in the order of the history (an undo takes back each
+        // change from the value it changed)
+        const runs: {at: number, steps: any[]}[] = []
+        let run: {at: number, steps: any[]} | undefined
+        for (let i = 0; i <= um.sp; i++) {
+            const st = um.stack[i]
+            if (!own.has(st)) { run = undefined; continue }
+            if (!run) runs.push(run = {at: i, steps: []})
+            run.steps.push(st)
         }
-        if (!runs.some(r => r.length > 1)) return // none, or each step alone already
+        if (!runs.some(r => r.steps.length > 1)) return // none, or each step alone already
         const resolve = (c: any) => (c.type ? um.presets[c.type](c) : c) as {undo: () => unknown, redo: () => unknown}
         // one after the other, as the script ran them: a step waits for the one before (an async action that makes an
         // object, then the settings of that object)
@@ -362,9 +379,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 await (undo ? r.undo() : r.redo())
             }
         }
-        const groups = new Map<any[], object>()
-        runs.forEach((steps, i) => {
-            if (steps.length < 2) return
+        // the last run first, so the places of the runs before it stay
+        for (let i = runs.length - 1; i >= 0; i--) {
+            const {at, steps} = runs[i]
+            if (steps.length < 2) continue
             const part = runs.length > 1 ? `, part ${i + 1} of ${runs.length}` : ''
             const group = {
                 label: `${label}${part} (${steps.length} changes)`,
@@ -372,16 +390,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 redo: async() => replay(steps, false),
             }
             this._agentSteps.add(group)
-            groups.set(steps, group)
-        })
-        const next: any[] = []
-        for (const st of all) {
-            const r = runs.find(x => x.includes(st))
-            if (!r || !groups.has(r)) next.push(st)
-            else if (r[0] === st) next.push(groups.get(r))
+            um.stack.splice(at, steps.length, group)
+            um.sp -= steps.length - 1
         }
-        um.stack.splice(start + 1, all.length, ...next)
-        um.sp = start + next.length
     }
 
     /** The tools to give the agent: `ui_script` with {@link codeMode}, else `ui_call` ({@link toolNames}) */
@@ -417,12 +428,16 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * text, with the image blocks the result holds as images.
      */
     async callTool(name: string, args: Record<string, any> = {}): Promise<AgentToolResult> {
+        return this._serial(async() => this._callTool(name, args))
+    }
+
+    private async _callTool(name: string, args: Record<string, any>): Promise<AgentToolResult> {
         const changed = this.changes()
         this.seen()
         const head: AgentContent[] = changed.startsWith('No changes') ? [] : [{type: 'text', text: changed}]
         try {
             let value: unknown
-            if (name === this.toolNames.script && this.codeMode) value = await this.run(String(args.code ?? ''), String(args.why ?? ''))
+            if (name === this.toolNames.script && this.codeMode) value = await this._run(String(args.code ?? ''), String(args.why ?? ''))
             else if (name === this.toolNames.call) value = await this.call(String(args.helper ?? ''), Array.isArray(args.args) ? args.args : args.args === undefined ? [] : [args.args])
             else throw new Error(`no tool "${name}"`)
             // what the agent did, it knows; what the person changed while it ran (a render that waits, a script that
@@ -601,6 +616,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 const props = {last: true}
                 this._agentProps.add(props)
                 await this.methods.setValue(c as UiObjectConfig<any>, next, props)
+                const um = this.undoManager
+                if (um && this._scriptSteps) for (let i = um.sp; i >= 0 && i > um.sp - 20; i--) {
+                    if ((um.stack[i] as Step)?.props === props) { this._scriptSteps.add(um.stack[i]); break }
+                }
                 const seen = seenValue(this._read(c))
                 this._baseline.set(c, seen)
                 const now = seen.text
@@ -623,7 +642,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const um = this.undoManager, before = new Set(um?.stack)
         await this.methods.clickButton(n.config, {args})
         // a button that sends no args: the new steps of this button
-        if (um) for (const st of um.stack) if (!before.has(st) && (st as Step)?.uid === n.config) this._agentSteps.add(st)
+        if (um) for (const st of um.stack) {
+            if (before.has(st) || (st as Step)?.uid !== n.config) continue
+            this._agentSteps.add(st)
+            this._scriptSteps?.add(st)
+        }
     }
 
     changes(limit = 8): string {
@@ -824,6 +847,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const um = this.undoManager
         if (!um) return
         this._agentSteps.add(command)
+        this._scriptSteps?.add(command)
         um.record(command as any)
     }
 

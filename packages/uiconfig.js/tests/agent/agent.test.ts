@@ -368,6 +368,38 @@ describe('UiConfigRendererAgent', () => {
         expect(b.history(2).split('\n')).toEqual(['#6 Flip (by agent)', '#7 Flip quiet (by agent)'])
     })
 
+    test('scripts run one at a time: two at once are two undo steps, each with its own changes', async() => {
+        const {agent, diamond, camera} = scene()
+        agent.codeMode = true
+        agent.addHelper({name: 'render', signature: 'render()', description: ''}, async() => new Promise(r => setTimeout(r, 20)))
+        const order: string[] = []
+        agent.addHelper({name: 'log', signature: 'log(s)', description: ''}, (x: string) => { order.push(x) })
+        const a = agent.run(`h.log('a'); await h.set('scene/diamond/dispersion', 0.05); await h.render(); await h.set('scene/camera/fov', 30); h.log('a done')`, 'a')
+        const b = agent.callTool('ui_script', {code: `h.log('b'); await h.set('scene/diamond/cut', 'Oval'); await h.set('scene/camera/fov', 40)`, why: 'b'})
+        await Promise.all([a, b])
+        expect(order).toEqual(['a', 'a done', 'b'])
+        expect(agent.history()).toBe('#0 script: a (2 changes) (by agent)\n#1 script: b (2 changes) (by agent)')
+        await agent.undo()
+        expect([diamond.dispersion, camera.fov, diamond.cut]).toEqual([0.05, 30, 'round'])
+        // a failing script does not stop the next
+        await expect(agent.run('throw new Error("x")')).rejects.toThrow('x')
+        expect(await agent.run('return 1')).toBe(1)
+    })
+
+    test('a script is one undo step also when the history is full (its oldest steps dropped)', async() => {
+        const {agent, root, diamond, camera} = scene()
+        const um = new JSUndoManager({bindHotKeys: false, limit: 3, debug: false})
+        agent.undoManager = um
+        agent.codeMode = true
+        const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
+        for (const v of [26, 27, 28]) await UiConfigMethods.SetValue(fov, v, {last: true}, false, true, undefined, um)
+        expect(um.stack).toHaveLength(3)
+        await agent.run(`await h.set('scene/diamond/dispersion', 0.05); await h.set('scene/diamond/cut', 'Oval'); await h.set('scene/camera/fov', 40)`, 'full')
+        expect(agent.history(1)).toMatch(/script: full \(3 changes\) \(by agent\)$/)
+        await agent.undo()
+        expect([diamond.dispersion, diamond.cut, camera.fov]).toEqual([0.02, 'round', 28])
+    })
+
     test('a tool call tells what the person changed while it ran, before that is seen', async() => {
         const {agent, root, um} = scene()
         const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
