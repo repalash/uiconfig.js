@@ -419,7 +419,8 @@ export class UiConfigForm extends UiConfigRendererBase {
         // history() and changes()) knows the setting and its values
         const cmd = {
             uid: c, lastVal: first, val: after,
-            undo: () => this._atDispatch(c, () => apply(first, true, true)), redo: () => this._atDispatch(c, () => apply(after, true, true)),
+            undo: async() => this._atDispatchDone(c, () => apply(first, true, true)),
+            redo: async() => this._atDispatchDone(c, () => apply(after, true, true)),
         }
         if (merge) um.replaceLast(cmd)
         else um.record(cmd)
@@ -431,14 +432,31 @@ export class UiConfigForm extends UiConfigRendererBase {
      * uiconfig.js applies a value (`runAtEvent`)
      */
     private _atDispatch(c: UiObjectConfig, run: () => void) {
+        if (this._runsNow(c)) return run()
+        void this._atEvent(c, run)
+    }
+
+    /**
+     * As {@link _atDispatch}, for a caller that waits for the change: the undo and redo of the form's steps, which the
+     * agent renderer waits for before its next step
+     */
+    private async _atDispatchDone(c: UiObjectConfig, run: () => void) {
+        if (this._runsNow(c)) return run()
+        return this._atEvent(c, run)
+    }
+
+    /**
+     * Whether a change of the config runs now: its dispatchMode is immediate, or the form is disposed (it has no frames:
+     * the form made in its place (onStructureChange) schedules it (the undo of an older edit), else it runs now)
+     */
+    private _runsNow(c: UiObjectConfig) {
         const mode = getOrCall(c.dispatchMode, c) ?? UiConfigMethods.DefaultDispatchMode
-        if (mode === 'immediate') return run()
-        // a disposed form has no frames: the form made in its place (onStructureChange) schedules it (the undo of an older
-        // edit), else it runs now
-        const host = this._live
-        if (host._disposed) return run()
-        // later, in a frame listener: an error goes to onError, not to an unhandled rejection
-        void host.methods.runAtEvent(c, () => {
+        return mode === 'immediate' || this._live._disposed
+    }
+
+    /** Later, in a frame listener of the live form: an error goes to onError, so the promise never rejects */
+    private async _atEvent(c: UiObjectConfig, run: () => void) {
+        return this._live.methods.runAtEvent(c, () => {
             try {
                 run()
             } catch (e) {
