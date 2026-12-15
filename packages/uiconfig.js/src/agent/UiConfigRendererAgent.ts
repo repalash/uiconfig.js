@@ -193,6 +193,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     private _baseline = new Map<UiObjectConfig, SeenValue>()
     private _marked = new Set<UiObjectConfig>()
     private _agentSteps = new WeakSet<object>()
+    // the props of the agent's set-value steps and the args of its presses: an undo step keeps them, so the agent knows
+    // its own steps from the person's, also when the person changes something while the agent waits
+    private _agentProps = new WeakSet<object>()
     // the undo manager's sp (the index of the last step done, -1 for none) at seen()
     private _seenSp = -1
     // the parentOnChange that the agent gives the children of each folder, and the ones it gave (see _walk)
@@ -300,7 +303,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     /**
      * Runs a script (the body of an async function) with the helpers as `h` and the {@link scope}; needs
      * {@link codeMode}, and the person's yes when {@link approveScript} is set. The settings it changes through the
-     * helpers are one undo step ("script: <why>"); changes it makes directly on objects are not in the undo history.
+     * helpers are one undo step ("script: <why>"): its set() and press() steps, and the steps app helpers record with
+     * {@link recordStep}. A change the person makes in a panel while the script waits stays the person's own step, and
+     * changes a script makes directly on objects are not in the undo history.
      */
     async run(code: string, why = ''): Promise<unknown> {
         if (!this.codeMode) throw new Error('scripts are off here (codeMode): call the helpers one at a time')
@@ -323,11 +328,17 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         }
     }
 
-    /** The undo steps after `start` as one step (a script's), so one undo takes the whole script back */
+    /**
+     * The agent's undo steps after `start` as one step (a script's), so one undo takes the whole script back. The steps
+     * of the person (in a panel, while the script waited for a helper) stay their own, before it.
+     */
     private _groupSteps(start: number, label: string) {
         const um = this.undoManager
-        if (!um || um.sp <= start + 1) return // none, or one step already
-        const steps = um.stack.slice(start + 1, um.sp + 1)
+        if (!um || um.sp <= start) return
+        const all = um.stack.slice(start + 1, um.sp + 1)
+        const steps = all.filter(st => this._isAgent(st))
+        if (steps.length < 2) return // none, or one step already
+        const others = all.filter(st => !steps.includes(st))
         const resolve = (c: any) => (c.type ? um.presets[c.type](c) : c) as {undo: () => unknown, redo: () => unknown}
         // one after the other, as the script ran them: a step waits for the one before (an async action that makes an
         // object, then the settings of that object)
@@ -342,8 +353,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             undo: async() => replay([...steps].reverse(), true),
             redo: async() => replay(steps, false),
         }
-        um.stack.splice(start + 1, steps.length, group)
-        um.sp = start + 1
+        um.stack.splice(start + 1, all.length, ...others, group)
+        um.sp = start + others.length + 1
         this._agentSteps.add(group)
     }
 
@@ -557,11 +568,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 const before = this._read(c)
                 const given = this._convert(c, before, v)
                 const next = this._clamp(c, given)
-                const um = this.undoManager, top = um?.stack[um.sp]
-                await this.methods.setValue(c as UiObjectConfig<any>, next, {last: true})
-                // the step it recorded: a new one on top, or the last one replaced (an edit of the same setting)
-                const step = um?.stack[um.sp]
-                if (step && step !== top) this._agentSteps.add(step)
+                const props = {last: true}
+                this._agentProps.add(props)
+                await this.methods.setValue(c as UiObjectConfig<any>, next, props)
                 const seen = seenValue(this._read(c))
                 this._baseline.set(c, seen)
                 const now = seen.text
@@ -578,11 +587,13 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const n = this._node(path)
         // as set(): what the panel shows disabled, the agent cannot press
         if (this._readOnly(n)) throw new Error(`${path}: read-only (disabled)`)
-        const um = this.undoManager, top = um?.stack[um.sp]
-        await this.methods.clickButton(n.config)
-        // the step it recorded (an undoable action) is the agent's, as in set()
-        const step = um?.stack[um.sp]
-        if (step && step !== top) this._agentSteps.add(step)
+        // the step it records (an undoable action) keeps these args: the agent's, as in set()
+        const args: unknown[] = []
+        this._agentProps.add(args)
+        const um = this.undoManager, before = new Set(um?.stack)
+        await this.methods.clickButton(n.config, {args})
+        // a button that sends no args: the new steps of this button
+        if (um) for (const st of um.stack) if (!before.has(st) && (st as Step)?.uid === n.config) this._agentSteps.add(st)
     }
 
     changes(limit = 8): string {
@@ -758,6 +769,22 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         return `${agentValueText(min)}…${agentValueText(max)}`
     }
 
+    /**
+     * Records an undo step of an app helper as the agent's: it shows as the agent's in history() and changes(), and is
+     * in the undo step of the script that called the helper. A step recorded on the undo manager directly is the person's.
+     */
+    recordStep(command: {label?: string, undo: () => unknown, redo: () => unknown} | Record<string, any>) {
+        const um = this.undoManager
+        if (!um) return
+        this._agentSteps.add(command)
+        um.record(command as any)
+    }
+
+    /** Whether the agent made an undo step: a set() or press() of it, or a script's step */
+    private _isAgent(s: any) {
+        return !!s && (this._agentSteps.has(s) || !!s.props && this._agentProps.has(s.props) || !!s.args && this._agentProps.has(s.args))
+    }
+
     private _pathsOf() {
         const paths = new Map<UiObjectConfig, string>()
         this._walk((n) => { paths.set(n.config, n.path) }, true)
@@ -765,7 +792,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     private _stepText(s: Step | undefined, paths: Map<UiObjectConfig, string>) {
-        const by = s && this._agentSteps.has(s) ? 'agent' : 'person'
+        const by = s && this._isAgent(s) ? 'agent' : 'person'
         if (s && 'val' in s && s.uid) return `${paths.get(s.uid) ?? UiConfigMethods.GetLabel(s.uid)}: ${agentValueText(s.lastVal)} → ${agentValueText(s.val)} (by ${by})`
         return `${s?.label ?? (s?.uid ? UiConfigMethods.GetLabel(s.uid) : s?.type) ?? 'step'} (by ${by})`
     }
@@ -777,7 +804,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (um) for (const s of um.stack.slice(this._seenSp + 1, um.sp + 1) as Step[]) {
             if (!s?.uid) continue
             const first = steps.get(s.uid)
-            steps.set(s.uid, {by: this._agentSteps.has(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
+            steps.set(s.uid, {by: this._isAgent(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
         }
         return steps
     }

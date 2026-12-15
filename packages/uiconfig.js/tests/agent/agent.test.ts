@@ -296,6 +296,51 @@ describe('UiConfigRendererAgent', () => {
         expect(agent.history()).toContain('#1 script: half (2 changes) (by agent)')
     })
 
+    test('a script\'s undo step holds only its own changes: the person\'s while it waits stay theirs; recordStep() is the agent\'s', async() => {
+        const {agent, root, diamond, camera, um} = scene()
+        agent.codeMode = true
+        const fov = (root.children![1] as UiObjectConfig).children![1] as UiObjectConfig
+        const ior = (root.children![0] as UiObjectConfig).children![5] as UiObjectConfig
+        const light = {on: false}
+        // an app helper that records its own undo step, and one that waits (a render) while the person edits in a panel
+        agent.addHelper({name: 'lightOn', signature: 'lightOn()', description: ''}, () => {
+            light.on = true
+            agent.recordStep({label: 'light on', undo: () => { light.on = false }, redo: () => { light.on = true }})
+        })
+        agent.addHelper({name: 'render', signature: 'render()', description: ''}, async() => {
+            await UiConfigMethods.SetValue(fov, 40, {last: true}, false, true, undefined, um)
+            await UiConfigMethods.SetValue(ior, 2.6, {last: true}, false, true, undefined, um)
+        })
+        await agent.run(`await h.set('scene/diamond/dispersion', 0.05); await h.render(); h.lightOn(); await h.set('scene/diamond/cut', 'Oval')`, 'look')
+        expect(agent.history()).toBe([
+            '#0 scene/camera/fov: 25 → 40 (by person)',
+            '#1 scene/diamond/secret: 2.42 → 2.6 (by person)',
+            '#2 script: look (3 changes) (by agent)',
+        ].join('\n'))
+        await agent.undo()
+        expect([diamond.dispersion, diamond.cut, light.on]).toEqual([0.02, 'round', false])
+        expect([camera.fov, diamond.ior]).toEqual([40, 2.6]) // the person's edits are not undone with the script
+        await agent.redo()
+        expect([diamond.dispersion, diamond.cut, light.on]).toEqual([0.05, 'oval', true])
+
+        // outside a script: a recorded step and a press are the agent's, a person's edit is not
+        agent.recordStep({label: 'light off', undo: () => { light.on = true }, redo: () => { light.on = false }})
+        await agent.press('scene/diamond/reset')
+        await UiConfigMethods.SetValue(fov, 41, {last: true}, false, true, undefined, um)
+        expect(agent.history(3).split('\n').slice(-2)).toEqual(['#3 light off (by agent)', '#4 scene/camera/fov: 40 → 41 (by person)'])
+
+        // a press of a button with an undo, with args or without (sendArgs: false)
+        const b = new UiConfigRendererAgent(um)
+        const flip = () => { light.on = !light.on; return () => { light.on = !light.on } }
+        b.appendChild({type: 'folder', label: 'Light', children: [
+            {type: 'button', label: 'Flip', onClick: flip},
+            {type: 'button', label: 'Flip quiet', onClick: flip, sendArgs: false},
+        ]})
+        await b.press('light/flip')
+        await b.press('light/flip-quiet')
+        expect(b.history(2).split('\n')).toEqual(['#5 Flip (by agent)', '#6 Flip quiet (by agent)'])
+    })
+
     test('approveScript: refuse with a note, run as edited, the reason reaches it; the tool asks for a reason', async() => {
         const {agent, diamond} = scene()
         agent.codeMode = true
