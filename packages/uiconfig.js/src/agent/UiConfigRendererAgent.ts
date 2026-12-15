@@ -200,9 +200,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // its own steps from the person's, also when the person changes something while the agent waits
     private _agentProps = new WeakSet<object>()
     // the undo manager's sp (the index of the last step done, -1 for none) at seen()
-    private _seenSp = -1
-    // the step at _seenSp then: a later edit of the same setting can replace it (it merges into it) without a new step
-    private _seenTop?: object
+    // the undo steps done at seen(): a step done since is new (or replaced one, an edit that merged into it), a step
+    // not done any more was undone
+    private _seenSteps = new Set<object>()
     // the parentOnChange that the agent gives the children of each folder, and the ones it gave (see _walk)
     private _parentHandlers = new WeakMap<UiObjectConfig, ChangeHandler>()
     private _ownParentHandlers = new WeakSet<ChangeHandler>()
@@ -211,8 +211,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     constructor(undoManager?: JSUndoManager | false, methods?: UiConfigMethods) {
         // no frames of its own: a change that waits for a frame event (dispatchMode) gets one (see addEventListener)
         super(false, methods, undoManager ?? new JSUndoManager({bindHotKeys: false, limit: 1000, debug: false}))
-        this._seenSp = this.undoManager?.sp ?? -1
-        this._seenTop = this.undoManager?.stack[this._seenSp]
+        this._seenSteps = this._doneSteps()
     }
 
     get undoManager(): JSUndoManager | undefined {
@@ -671,8 +670,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     seen(): void {
         for (const c of new Set([...this._marked, ...this._stepsSinceSeen().keys()])) if (this._baseline.has(c)) this._baseline.set(c, seenValue(this._read(c)))
         this._marked.clear()
-        this._seenSp = this.undoManager?.sp ?? -1
-        this._seenTop = this.undoManager?.stack[this._seenSp]
+        this._seenSteps = this._doneSteps()
     }
 
     history(limit = 10): string {
@@ -731,6 +729,13 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             return option.value
         }
         if (typeof current === 'boolean' && typeof v !== 'boolean') throw new Error(`a true/false setting, not ${agentValueText(v)}`)
+        if (c.type === 'color' && typeof current === 'number' && typeof v === 'string') {
+            // a color as a number (0xrrggbb), as the color field of uiconfig.js/dom keeps it
+            const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim())
+            if (!m) throw new Error(`a color "#rrggbb", not ${agentValueText(v)}`)
+            const hex = m[1].length === 3 ? m[1].replace(/./g, ch => ch + ch) : m[1]
+            return parseInt(hex, 16)
+        }
         if (typeof current === 'number' && typeof v !== 'number') {
             const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
             if (!Number.isFinite(n)) throw new Error(`a number setting, not ${agentValueText(v)}`)
@@ -840,16 +845,33 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     /** The undo steps since seen(): the new ones, and the one it saw last when an edit replaced it since (a merge) */
-    private _stepsSince(um: NonNullable<UiConfigRendererAgent['undoManager']>) {
-        const replaced = this._seenSp >= 0 && this._seenSp <= um.sp && um.stack[this._seenSp] !== this._seenTop
-        return um.stack.slice(replaced ? this._seenSp : this._seenSp + 1, um.sp + 1) as Step[]
+    private _stepsSince() {
+        const done = this._doneSteps()
+        return {
+            // in the order they were done
+            done: [...done].filter(st => !this._seenSteps.has(st)) as Step[],
+            // the last one first, as they were undone
+            undone: [...this._seenSteps].filter(st => !done.has(st)).reverse() as Step[],
+        }
+    }
+
+    /** The undo steps done now: those up to the stack pointer */
+    private _doneSteps() {
+        const um = this.undoManager
+        return new Set<object>(um ? um.stack.slice(0, um.sp + 1) : [])
     }
 
     /** The configs of the undo steps since seen(): who changed each last, and its value before the first step */
     private _stepsSinceSeen() {
         const steps = new Map<UiObjectConfig, {by: string, from?: SeenValue}>()
-        const um = this.undoManager
-        if (um) for (const s of this._stepsSince(um)) {
+        const {done, undone} = this._stepsSince()
+        // an undone step: its value was the one it set (the agent's own undo() marks what it undid seen)
+        for (const s of undone) {
+            if (!s?.uid) continue
+            const first = steps.get(s.uid)
+            steps.set(s.uid, {by: 'person', from: first ? first.from : 'val' in s ? seenValue(s.val) : undefined})
+        }
+        for (const s of done) {
             if (!s?.uid) continue
             const first = steps.get(s.uid)
             steps.set(s.uid, {by: this._isAgent(s) ? 'agent' : 'person', from: first ? first.from : 'lastVal' in s ? seenValue(s.lastVal) : undefined})
@@ -858,10 +880,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     private _stepLabels() {
-        const um = this.undoManager
-        if (!um) return []
+        if (!this.undoManager) return []
         const paths = this._pathsOf()
-        return this._stepsSince(um).slice(-5).map(s => this._stepText(s, paths))
+        const {done, undone} = this._stepsSince()
+        return [...undone.map(s => 'undid ' + this._stepText(s, paths)), ...done.map(s => this._stepText(s, paths))].slice(-5)
     }
 
     /** A refresh of a config marks it (and its settings, for a deep refresh) as maybe changed */

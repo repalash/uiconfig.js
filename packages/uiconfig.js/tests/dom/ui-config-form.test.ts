@@ -235,6 +235,33 @@ describe('UiConfigForm', () => {
         expect(t2.size).toBe(1)
     })
 
+    test('the agent renderer sees a form edit that the person undid or redid since it saw the value', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form = new UiConfigForm([field], {undoManager})
+        const agent = new UiConfigRendererAgent(undoManager)
+        agent.appendChild(field)
+        const [input] = row(form, 'Radius').inputs
+        input.value = '4'
+        input.fire('change')
+        agent.get('radius')
+        agent.seen()
+        undoManager.undo() // the person, with the form's undo
+        expect(target.radius).toBe(1)
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 1 (by person)')
+        agent.seen()
+        undoManager.redo()
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 1 → 4 (by person)')
+        agent.seen()
+        // an undo and a new edit: the undone step is gone from the stack
+        undoManager.undo()
+        input.value = '7'
+        input.fire('change')
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 7 (by person)')
+    })
+
     test('children with only a path use the binding of their folder, also in a nested folder', () => {
         const person = {name: {first: 'Ada'}, born: {year: 1815}}
         const form = new UiConfigForm([{type: 'folder', label: 'Person', value: person, children: [

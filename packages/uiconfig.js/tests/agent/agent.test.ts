@@ -102,6 +102,19 @@ describe('UiConfigRendererAgent', () => {
         expect(um.sp).toBe(4) // the index of the 5th step
     })
 
+    test('set: a color kept as a number takes "#rrggbb" (or "#rgb")', async() => {
+        const light = {color: 0xffffff}
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'color', label: 'Color', property: [light, 'color']})
+        await a.set('color', '#ff0000')
+        expect(light.color).toBe(0xff0000)
+        await a.set('color', '#0f0')
+        expect(light.color).toBe(0x00ff00)
+        expect(await a.set('color', 'red')).toEqual(['color: not set (a color "#rrggbb", not "red")'])
+        await a.set('color', 255)
+        expect(light.color).toBe(255)
+    })
+
     test('set: a value outside the bounds is kept at the nearest one, as the fields do; the result line says so', async() => {
         const {diamond, camera, agent} = scene()
         expect(await agent.set('scene/diamond/dispersion', 0.5)).toEqual(['scene/diamond/dispersion: 0.02 → 0.1 (0.5 is outside 0…0.1)'])
