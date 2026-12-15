@@ -27,13 +27,14 @@ describe('a refresh of a field', () => {
         expect(um.stack).toHaveLength(1)
     })
 
-    it('keeps every digit a step allows: large integers, small steps; no noise with a min off the step', () => {
-        const target = {big: 0, small: 0, off: 0}
+    it('keeps every digit the field allows: large integers, small steps, a max off the step; no noise with a min off it', () => {
+        const target = {big: 0, small: 0, off: 0, top: 0}
         const renderer = new UiConfigRendererTweakpane(document.body, {autoPostFrame: false}, false)
         const fields: UiObjectConfig[] = [
             {type: 'slider', label: 'Big', property: [target, 'big'], bounds: [0, 2e12], stepSize: 1},
             {type: 'slider', label: 'Small', property: [target, 'small'], bounds: [0, 1], stepSize: 1e-13},
             {type: 'slider', label: 'Off', property: [target, 'off'], bounds: [0.005, 1], stepSize: 0.01},
+            {type: 'slider', label: 'Top', property: [target, 'top'], bounds: [0, 0.96], stepSize: 0.1},
         ]
         fields.forEach(f => renderer.appendChild(f))
         renderer.refreshQueue('postFrame')
@@ -42,7 +43,8 @@ describe('a refresh of a field', () => {
         type(0, '1000000000001')
         type(1, '0.1234567890123')
         type(2, '0.705')
+        type(3, '0.99') // clamped to the max, 0.96, which is not on the step
         // Tweakpane snaps to the multiples of the step (from 0, not from the min): 0.705 is 0.71, without noise
-        expect(target).toEqual({big: 1000000000001, small: 0.1234567890123, off: 0.71})
+        expect(target).toEqual({big: 1000000000001, small: 0.1234567890123, off: 0.71, top: 0.96})
     })
 })

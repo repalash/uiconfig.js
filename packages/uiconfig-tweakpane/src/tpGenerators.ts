@@ -181,14 +181,15 @@ function decimalsOf(n: number) {
 /**
  * A value from a field with a step, without the float noise of Tweakpane's step constraint (`round(v / step) * step`:
  * 0.7 is 0.7000000000000001 and 0.5 is 0.49999999999999994 on a step of 0.01): rounded to the decimal places of the
- * step (and of the field's min, for a step counted from it), so a value the step allows keeps all its digits (1e12 + 1
- * on a step of 1). A number, or each component of a vector with a step (its x, y, z, w params).
+ * step, the min and the max (a value clamped to a bound has the bound's), so a value the field allows keeps all its
+ * digits (1e12 + 1 on a step of 1, 0.96 as the max on a step of 0.1). A number, or each component of a vector with a
+ * step (its x, y, z, w params).
  */
 function stepValue(v: any, params: any) {
     const clean = (n: unknown, p: any) => {
-        const step = p?.step, min = p?.min
+        const step = p?.step
         if (typeof n !== 'number' || !Number.isFinite(n) || typeof step !== 'number' || !(step > 0)) return n
-        const places = Math.max(decimalsOf(step), typeof min === 'number' && Number.isFinite(min) ? decimalsOf(min) : 0)
+        const places = Math.max(decimalsOf(step), ...[p.min, p.max].map(b => typeof b === 'number' && Number.isFinite(b) ? decimalsOf(b) : 0))
         return places > 100 ? n : +n.toFixed(places)
     }
     if (typeof v === 'number') return clean(v, params)
