@@ -59,7 +59,8 @@ describe('UiConfigRendererAgent', () => {
         expect(all).toContain('scene/diamond/reset · Reset (button)')
         expect(all).toContain('scene/camera/position · Position: [0, 1, 5] (vec3)')
         expect(all).toContain('scene/camera/fov · FOV: 25 (number, deg)')
-        expect(all).toContain('scene/camera/fov-2 · FOV: 25 (number)')
+        // the second FOV shows the same property as the first: one setting at two paths
+        expect(all).toContain('scene/camera/fov-2 · FOV: 25 (number, same as scene/camera/fov)')
         expect(all).not.toContain('Secret')
         expect(agent.outline('scene', 1)).toBe('scene/ · Scene (folder, 2)\n  scene/diamond/ · Diamond (folder, 6)\n  scene/camera/ · Camera (folder, 3)')
         expect(() => agent.outline('nope')).toThrow(/no setting at "nope"/)
@@ -557,11 +558,26 @@ describe('UiConfigRendererAgent', () => {
             {type: 'number', label: 'Size', property: [b, 'v']},
         ]})
         expect(agent.outline('r')).toBe('r/ · R (folder, 2)\n  r/size-2 · Size: 2 (number)')
-        expect(agent.find('size')).toBe('r/size-2 · Size: 2 (number)')
+        // find() lists the hidden one too, after the shown ones and marked
+        expect(agent.find('size')).toBe('r/size-2 · Size: 2 (number)\nr/size · Size: 1 (number, hidden)')
         expect(agent.get('r/size-2')).toBe(2) // the path outline gave reads the visible one
         expect(agent.get('r/size')).toBe(1) // the hidden one, by its own path
         await agent.set('r/size-2', 5)
         expect([a.v, b.v]).toEqual([1, 5])
+    })
+
+    test('find() also lists the settings of a hidden folder (another mode of an app), last and marked; set() works on them', async() => {
+        const bloom = {radius: 0.6}, scene = {intensity: 1}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'Viewer', children: [{type: 'number', label: 'Bloom radius', property: [bloom, 'radius']}, {type: 'number', label: 'Intensity', property: [scene, 'intensity']}]})
+        agent.appendChild({type: 'folder', label: 'Bloom', hidden: true, children: [{type: 'slider', label: 'Radius', property: [bloom, 'radius'], bounds: [0, 1]}]})
+        expect(agent.outline()).not.toMatch(/^bloom/m)
+        expect(agent.find('radius')).toBe([
+            'viewer/bloom-radius · Bloom radius: 0.6 (number)',
+            'bloom/radius · Radius: 0.6 (slider, 0…1, hidden, same as viewer/bloom-radius)',
+        ].join('\n'))
+        await agent.set('bloom/radius', 0.7)
+        expect(bloom.radius).toBe(0.7)
     })
 
     test('a change by the agent runs onChange of the folders that hold it, also on undo and redo', async() => {

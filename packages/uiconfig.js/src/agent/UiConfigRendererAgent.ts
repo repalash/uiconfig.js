@@ -22,7 +22,7 @@ export interface AgentHelperDoc {
  */
 export const agentHelperDocs: AgentHelperDoc[] = [
     {name: 'outline', signature: 'outline(path?: string, depth = 1): string', description: 'The settings under a folder (all roots without a path), one per line: path · label: value (type, bounds, unit). Folders deeper than depth show only their size.'},
-    {name: 'find', signature: 'find(query: string, limit = 20): string', description: 'The settings whose label or path contains every word of the query, as outline lines.'},
+    {name: 'find', signature: 'find(query: string, limit = 20): string', description: 'The settings whose label or path contains every word of the query, as outline lines; hidden ones (a folder the app does not show now) last, marked hidden. A setting at two paths says "same as" the first.'},
     {name: 'get', signature: 'get(path: string): any', description: 'The value of a setting (a copy).'},
     {name: 'set', signature: 'set(path: string, value: any) | set({[path]: value}): Promise<string[]>', description: 'Changes settings as the panel does: change handlers run, undo records it, a value outside the bounds is kept at the nearest one. A color takes "#rrggbb", a vector [x, y, z], a dropdown an option\'s label or value. One result line per setting.'},
     {name: 'press', signature: 'press(path: string): Promise<void>', description: 'Presses a button.'},
@@ -548,7 +548,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         return this.methods.getValue(c as UiObjectConfig<any>, undefined)
     }
 
-    private _line(n: Node): string {
+    private _line(n: Node, aliases?: Map<UiObjectConfig, string>): string {
         const c = n.config, type = String(c.type ?? 'folder'), label = UiConfigMethods.GetLabel(c)
         if (this._isFolder(c)) return `${n.path}/ · ${label} (${type}, ${UiConfigMethods.GetChildren(c).length})`
         if (type === 'button') return `${n.path} · ${label} (button)`
@@ -564,7 +564,35 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (unit) extra.push(String(unit))
         if (type === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
         if (this._readOnly(n)) extra.push('read-only')
+        if (this._hidden(n)) extra.push('hidden')
+        const alias = aliases?.get(c)
+        if (alias) extra.push('same as ' + alias)
         return `${n.path} · ${label}: ${value} (${extra.join(', ')})`
+    }
+
+    /** Hidden in the panels: itself or a folder that holds it (as an app hides the folders of another mode) */
+    private _hidden(n: Node) {
+        return [...n.parents, n.config].some(c => !!getOrCall(c.hidden, c))
+    }
+
+    /**
+     * The settings bound to the same property as one before them in the tree (a plugin's setting that the viewer's
+     * settings show too), each with the path of the first: one setting at two paths
+     */
+    private _aliases() {
+        const first = new WeakMap<object, Map<string, string>>(), out = new Map<UiObjectConfig, string>()
+        this._walk((n) => {
+            const c = n.config
+            if (this._isFolder(c) || c.type === 'button') return
+            const [target, key] = UiConfigMethods.GetBinding(c)
+            if (!target || typeof target !== 'object') return
+            let keys = first.get(target)
+            if (!keys) first.set(target, keys = new Map())
+            const at = keys.get(String(key))
+            if (at === undefined) keys.set(String(key), n.path)
+            else out.set(c, at)
+        }, true)
+        return out
     }
 
     private _options(c: UiObjectConfig) {
@@ -574,17 +602,17 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // ---- the helpers ----
 
     outline(path = '', depth = 1): string {
-        const lines: string[] = []
-        if (!path) this._walk((n, d) => { lines.push('  '.repeat(d) + this._line(n)); return d < depth - 1 })
+        const lines: string[] = [], aliases = this._aliases()
+        if (!path) this._walk((n, d) => { lines.push('  '.repeat(d) + this._line(n, aliases)); return d < depth - 1 })
         else {
             const top = this._node(path)
-            lines.push(this._line(top))
+            lines.push(this._line(top, aliases))
             const base = top.path.split('/').length
             this._walk((n) => {
                 if (n.path === top.path) return true
                 if (!n.path.startsWith(top.path + '/')) return top.path.startsWith(n.path + '/')
                 const d = n.path.split('/').length - base
-                lines.push('  '.repeat(d) + this._line(n))
+                lines.push('  '.repeat(d) + this._line(n, aliases))
                 return d < depth
             })
         }
@@ -594,14 +622,17 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     find(query: string, limit = 20): string {
         const q = query.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean)
         const found: {n: Node, rank: number}[] = []
+        // hidden settings too (an app hides the folders of another mode), after the shown ones and marked: set() works
+        // on them as on the others
         this._walk((n) => {
             const label = UiConfigMethods.GetLabel(n.config).toLowerCase()
             if (!words.every(w => (n.path + ' ' + label).includes(w))) return
             // the label itself first, then labels that start with the query, then the rest, each in tree order
-            found.push({n, rank: label === q ? 0 : label.startsWith(q) ? 1 : 2})
-        })
+            found.push({n, rank: (this._hidden(n) ? 3 : 0) + (label === q ? 0 : label.startsWith(q) ? 1 : 2)})
+        }, true)
         found.sort((a, b) => a.rank - b.rank)
-        const lines = found.slice(0, limit).map(f => this._line(f.n))
+        const aliases = this._aliases()
+        const lines = found.slice(0, limit).map(f => this._line(f.n, aliases))
         const more = found.length - lines.length
         return (lines.join('\n') || `(nothing matches "${query}")`) + (more > 0 ? `\n(and ${more} more)` : '')
     }
