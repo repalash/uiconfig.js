@@ -494,7 +494,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      */
     private _readOnly(n: Node) {
         const c = n.config
-        return !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) || n.parents.some(f => !!getOrCall(f.disabled, f))
+        // a monitor is a readout in every panel (Tweakpane's monitor blade, uiconfig.js/dom's readout)
+        return c.type === 'monitor' || !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) || n.parents.some(f => !!getOrCall(f.disabled, f))
     }
 
     /** The `parentOnChange` of the children of a folder: the change event goes to the folder's handlers */

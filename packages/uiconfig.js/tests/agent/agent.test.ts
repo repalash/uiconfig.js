@@ -102,6 +102,15 @@ describe('UiConfigRendererAgent', () => {
         expect(um.sp).toBe(4) // the index of the 5th step
     })
 
+    test('a monitor is read-only, as in the panels', async() => {
+        const stats = {fps: 60}
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'monitor', label: 'FPS', property: [stats, 'fps']})
+        expect(await a.set('fps', 1)).toEqual(['fps: not set (read-only)'])
+        expect(stats.fps).toBe(60)
+        expect(a.info('fps')).toMatchObject({readOnly: true, value: '60'})
+    })
+
     test('set: a color kept as a number takes "#rrggbb" (or "#rgb")', async() => {
         const light = {color: 0xffffff}
         const a = new UiConfigRendererAgent()
