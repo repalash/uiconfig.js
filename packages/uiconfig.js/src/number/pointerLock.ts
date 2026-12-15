@@ -39,13 +39,12 @@ function isSafari(): boolean {
     return /^((?!chrome|android).)*safari/i.test(navigator.userAgent)
 }
 
-/** How long to wait for the pointer lock to engage before falling back to the plain drag (ms) */
-const LOCK_TIMEOUT = 100
-
 /**
  * Starts a drag from a `pointerdown` event. A mouse drag locks the pointer (endless movement, a drawn cursor that wraps
  * at the window edges); touch and pen, Safari, a frame without `allow-pointer-lock`, or a lock that does not engage use a
- * plain drag with pointer capture and the real cursor. Escape ends the drag as cancelled.
+ * plain drag with pointer capture and the real cursor. The plain drag runs until the lock engages, so a lock granted late
+ * (after a permission prompt) is taken during the drag, and released when it comes after the drag. Escape ends the drag as
+ * cancelled.
  * @param element - the element the drag started on (gets the lock or the pointer capture)
  * @param down - the `pointerdown` event (call this in its handler: a pointer lock needs that user gesture)
  * @returns a function that ends the drag (as cancelled)
@@ -59,7 +58,8 @@ export function startPointerDrag(element: HTMLElement, down: PointerEvent, optio
     let lastX = down.clientX, lastY = down.clientY
     let cursorX = down.clientX, cursorY = down.clientY
     const cursor = tryLock ? drawnCursor(doc) : undefined
-    let timer: ReturnType<typeof setTimeout> | undefined
+    // a lock request that the browser has not answered yet (with pointerlockchange or pointerlockerror)
+    let lockPending = false
 
     const placeCursor = () => {
         if (!cursor) return
@@ -98,10 +98,28 @@ export function startPointerDrag(element: HTMLElement, down: PointerEvent, optio
         e.stopPropagation()
         end(true)
     }
+    const stopLockListeners = () => {
+        doc.removeEventListener('pointerlockchange', onLockChange)
+        doc.removeEventListener('pointerlockerror', onLockError)
+    }
+    const onLockError = () => {
+        lockPending = false
+        if (ended) stopLockListeners()
+    }
     const onLockChange = () => {
         if (doc.pointerLockElement === element) {
+            if (locked) return
+            lockPending = false
+            if (ended) {
+                // granted after the drag ended: nothing would release it
+                stopLockListeners()
+                doc.exitPointerLock()
+                return
+            }
             locked = true
-            if (timer !== undefined) clearTimeout(timer)
+            // the drawn cursor starts where the real one is now (the plain drag may have moved it)
+            cursorX = lastX
+            cursorY = lastY
             if (cursor) cursor.style.display = 'block'
             placeCursor()
         } else if (locked) {
@@ -115,10 +133,10 @@ export function startPointerDrag(element: HTMLElement, down: PointerEvent, optio
     function end(cancelled: boolean) {
         if (ended) return
         ended = true
-        if (timer !== undefined) clearTimeout(timer)
         doc.removeEventListener('mousemove', onLockedMove)
         doc.removeEventListener('mouseup', onUp)
-        doc.removeEventListener('pointerlockchange', onLockChange)
+        // a request still unanswered keeps its listeners, to release a lock granted after the drag
+        if (!lockPending) stopLockListeners()
         element.removeEventListener('pointermove', onPlainMove)
         element.removeEventListener('pointerup', onUp)
         element.removeEventListener('pointercancel', onCancel)
@@ -151,22 +169,18 @@ export function startPointerDrag(element: HTMLElement, down: PointerEvent, optio
     doc.addEventListener('keydown', onKey, true)
     if (tryLock) {
         doc.addEventListener('pointerlockchange', onLockChange)
+        doc.addEventListener('pointerlockerror', onLockError)
         doc.addEventListener('mousemove', onLockedMove)
         doc.addEventListener('mouseup', onUp)
+        lockPending = true
         try {
             // a promise in newer browsers: a refusal (no user gesture, a sandboxed frame) keeps the plain drag
             const p = element.requestPointerLock() as unknown as Promise<void> | undefined
-            p?.catch?.(() => undefined)
+            p?.catch?.(onLockError)
         } catch {
             // not allowed here: the plain drag goes on
+            onLockError()
         }
-        timer = setTimeout(() => {
-            timer = undefined
-            if (!locked) {
-                doc.removeEventListener('pointerlockchange', onLockChange)
-                doc.removeEventListener('mousemove', onLockedMove)
-            }
-        }, LOCK_TIMEOUT)
     }
     return () => end(true)
 }

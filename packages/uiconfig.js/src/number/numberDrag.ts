@@ -80,6 +80,8 @@ export function attachNumberDrag(handle: HTMLElement, options: NumberDragOptions
         let lastValue = start
         stopDrag = startPointerDrag(handle, e, {
             onMove: (dx, _dy, ev) => {
+                // only a sideways move changes the value: a vertical one would round the value to the step for nothing
+                if (!dx) return
                 if (!moved) {
                     moved = true
                     dragging(true)

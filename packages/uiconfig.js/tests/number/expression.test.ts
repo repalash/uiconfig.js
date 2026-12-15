@@ -130,6 +130,14 @@ describe('units in typed values', () => {
         expect(ev('212F', {unit: 'C'})).toBeCloseTo(100)
         expect(ev('0°C', {unit: 'K'})).toBeCloseTo(273.15)
     })
+    test('a signed temperature converts with its sign (the conversion has an offset)', () => {
+        expect(ev('-40F', {unit: 'C'})).toBeCloseTo(-40)
+        expect(ev('-40°F', {unit: 'C'})).toBeCloseTo(-40)
+        expect(ev('+50F', {unit: 'C'})).toBeCloseTo(10)
+        expect(ev('2 * -40F', {unit: 'C'})).toBeCloseTo(-80)
+        expect(ev('-(212F)', {unit: 'C'})).toBeCloseTo(-100) // a group is converted first, then negated
+        expect(ev('-2cm', {unit: 'm'})).toBeCloseTo(-0.02)
+    })
     test('a unit of another type does not parse', () => {
         expect(ev('2cm', {unit: 'deg'})).toBeUndefined()
         expect(ev('2cm')).toBeUndefined()

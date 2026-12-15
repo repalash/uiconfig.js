@@ -220,6 +220,52 @@ describe('startPointerDrag (pointer lock)', () => {
         expect(onEnd).toHaveBeenCalledWith(true)
         expect(onEnd).toHaveBeenCalledTimes(1)
     })
+    test('a lock granted late, while dragging, is taken', () => {
+        vi.useFakeTimers()
+        try {
+            const doc = new FakeDocument()
+            const el: any = new FakeHandle(doc)
+            el.requestPointerLock = () => new Promise<void>(resolve => setTimeout(() => {
+                doc.pointerLockElement = el
+                doc.dispatchEvent(new Event('pointerlockchange'))
+                resolve()
+            }, 500)) // after a permission prompt
+            const moves: number[] = []
+            const onEnd = vi.fn()
+            startPointerDrag(el, event('pointerdown', {pointerType: 'mouse', clientX: 10}) as any, {onMove: dx => moves.push(dx), onEnd})
+            el.dispatchEvent(event('pointermove', {pointerType: 'mouse', clientX: 14}))
+            vi.advanceTimersByTime(500)
+            expect(doc.pointerLockElement).toBe(el)
+            doc.dispatchEvent(Object.assign(new Event('mousemove'), {movementX: 6, movementY: 0}))
+            expect(moves).toEqual([4, 6])
+            doc.dispatchEvent(event('mouseup'))
+            expect(onEnd).toHaveBeenCalledWith(false)
+            expect(doc.pointerLockElement).toBe(null)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+    test('a lock granted after the drag ended is released', () => {
+        vi.useFakeTimers()
+        try {
+            const doc = new FakeDocument()
+            const el: any = new FakeHandle(doc)
+            el.requestPointerLock = () => new Promise<void>(resolve => setTimeout(() => {
+                doc.pointerLockElement = el
+                doc.dispatchEvent(new Event('pointerlockchange'))
+                resolve()
+            }, 500))
+            const onEnd = vi.fn()
+            startPointerDrag(el, event('pointerdown', {pointerType: 'mouse', clientX: 10}) as any, {onMove: () => undefined, onEnd})
+            el.dispatchEvent(event('pointerup'))
+            expect(onEnd).toHaveBeenCalledWith(false)
+            vi.advanceTimersByTime(500)
+            expect(doc.pointerLockElement).toBe(null)
+            expect(onEnd).toHaveBeenCalledTimes(1)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
     test('a refused lock keeps the plain drag', () => {
         const doc = new FakeDocument()
         const el: any = new FakeHandle(doc)
@@ -255,6 +301,26 @@ describe('attachNumberDrag options', () => {
         expect(t.value()).toBe(1.03)
         t.move(4, {altKey: true}) // a tenth of a step per pixel, 3 decimals
         expect(t.value()).toBe(1.031)
+        t.up()
+    })
+    test('a vertical move does not change (or round) the value', () => {
+        const t = setup()
+        t.down()
+        t.handle.dispatchEvent(event('pointermove', {clientX: 0, clientY: 20}))
+        t.up()
+        expect(t.sets).toEqual([])
+        expect(t.dragging).toEqual([])
+        expect(t.value()).toBe(1)
+    })
+    test('a value finer than the step stays until the pointer moves sideways', () => {
+        let value = 1.234
+        const sets: number[] = []
+        const t = setup({get: () => value, set: v => sets.push(value = v)})
+        t.down()
+        t.handle.dispatchEvent(event('pointermove', {clientX: 0, clientY: 20}))
+        expect(sets).toEqual([])
+        t.move(10, {clientY: 20})
+        expect(value).toBe(1.3) // 1.334 to the decimals of the step
         t.up()
     })
     test('the step is read on each move, with the start value', () => {
