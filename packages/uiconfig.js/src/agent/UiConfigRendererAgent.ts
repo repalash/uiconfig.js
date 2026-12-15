@@ -2,10 +2,16 @@ import {getOrCall, IEvent, JSUndoManager, JSUndoManagerCommand} from 'ts-browser
 import {UiConfigRendererBase} from '../UiConfigRendererBase'
 import {UiConfigMethods} from '../UiConfigMethods'
 import {ChangeArgs, UiObjectConfig, UiRefreshListener} from '../types'
-import {SetValueCommand} from '../undo_commands'
+import {SetValueCommand, undoCommandTypes} from '../undo_commands'
 
 /** An undo step as the agent reads it: a set-value step of uiconfig, or any other command */
 type Step = Partial<SetValueCommand> & {label?: string}
+/**
+ * The type of the agent's set-value steps: the set-value preset, after the folder handlers of the path the step was
+ * made in are restored (also when the person undoes it through the shared undo manager)
+ */
+export const agentSetValueType = 'UiConfigAgent_set'
+
 /** A `parentOnChange` */
 type ChangeHandler = (...args: ChangeArgs) => void
 
@@ -247,6 +253,14 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const kept = value ? {...value.presets} : undefined
         super.undoManager = value
         if (value && kept) Object.assign(value.presets, kept)
+        if (value) value.presets[agentSetValueType] = (c: any) => {
+            // the set-value preset of the manager (the panel's, when one shares it), at the time of the undo
+            const base = () => value.presets[undoCommandTypes.setValue](c) as {undo: () => unknown, redo: () => unknown}
+            return {
+                undo: () => { this._rebind(c); return base().undo() },
+                redo: () => { this._rebind(c); return base().redo() },
+            }
+        }
         // the steps already in another history are not changes (undefined while the base constructor sets it)
         if (this._seenSteps) this._seenSteps = this._doneSteps()
     }
@@ -723,8 +737,13 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 this._stepChains.set(props, chain)
                 await this.methods.setValue(c as UiObjectConfig<any>, next, props)
                 const um = this.undoManager
-                if (um && this._scriptSteps) for (let i = um.sp; i >= 0 && i > um.sp - 20; i--) {
-                    if ((um.stack[i] as Step)?.props === props) { this._scriptSteps.add(um.stack[i]); break }
+                if (um) for (let i = um.sp; i >= 0 && i > um.sp - 20; i--) {
+                    const st = um.stack[i] as any
+                    if (st?.props !== props) continue
+                    // its undo restores the folder handlers of this path first, whoever undoes it
+                    if (st.type === undoCommandTypes.setValue) st.type = agentSetValueType
+                    this._scriptSteps?.add(st)
+                    break
                 }
                 // the panels that show it draw the new value, as after an undo (SetValue runs the change handlers only)
                 c.uiRefresh?.(false)

@@ -2,7 +2,7 @@ import {describe, expect, test, vi} from 'vitest'
 import {JSUndoManager} from 'ts-browser-helpers'
 import {UiConfigMethods, UiConfigRendererBase, UiObjectConfig} from '../../src'
 import {undoCommandTypes} from '../../src/undo_commands'
-import {agentHelperDocs, agentSocketTools, agentValueText, UiConfigRendererAgent} from '../../src/agent'
+import {agentHelperDocs, agentSetValueType, agentSocketTools, agentValueText, UiConfigRendererAgent} from '../../src/agent'
 
 // three.js-like values, as the configs of a viewer bind them
 class Color {
@@ -813,6 +813,28 @@ describe('UiConfigRendererAgent', () => {
         // through the other path: B's handlers
         await agent.set('b/x', 5)
         expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([4, 1])
+    })
+
+    test('a config in two folders: the person\'s undo of the agent\'s changes runs the handlers of the folder each was made in', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn(), bChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.appendChild({type: 'folder', label: 'A', onChange: aChange, children: [x]})
+        agent.appendChild({type: 'folder', label: 'B', onChange: bChange, children: [x]})
+        await agent.set('a/x', 2)
+        await agent.set('b/x', 3)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([1, 1])
+        um.undo() // the person: the change made in B
+        await new Promise(r => setTimeout(r, 0))
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([1, 2])
+        um.undo() // the change made in A
+        await new Promise(r => setTimeout(r, 0))
+        expect(obj.x).toBe(1)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([2, 2])
+        expect(um.stack[0].type).toBe(agentSetValueType)
+        expect(agent.history()).toMatch(/^#0 [ab]\/x: 1 → 2 \(by agent\) \(undone\)/)
     })
 
     test('a setting moved to another folder runs the handlers of its new folder', async() => {
