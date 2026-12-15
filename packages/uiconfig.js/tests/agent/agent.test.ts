@@ -1,6 +1,7 @@
 import {describe, expect, test, vi} from 'vitest'
 import {JSUndoManager} from 'ts-browser-helpers'
-import {UiConfigMethods, UiObjectConfig} from '../../src'
+import {UiConfigMethods, UiConfigRendererBase, UiObjectConfig} from '../../src'
+import {undoCommandTypes} from '../../src/undo_commands'
 import {agentHelperDocs, agentSocketTools, agentValueText, UiConfigRendererAgent} from '../../src/agent'
 
 // three.js-like values, as the configs of a viewer bind them
@@ -261,6 +262,174 @@ describe('UiConfigRendererAgent', () => {
         release(true)
         await new Promise(r => setTimeout(r, 10))
         expect(done).toEqual([[first.taskId, {status: 200, body: {content: [{type: 'text', text: '5'}]}}]])
+    })
+
+    test('a hidden setting and a visible one with the same label: outline, find and get agree on the paths', async() => {
+        const a = {v: 1}, b = {v: 2}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'number', label: 'Size', property: [a, 'v'], hidden: true},
+            {type: 'number', label: 'Size', property: [b, 'v']},
+        ]})
+        expect(agent.outline('r')).toBe('r/ · R (folder, 2)\n  r/size-2 · Size: 2 (number)')
+        expect(agent.find('size')).toBe('r/size-2 · Size: 2 (number)')
+        expect(agent.get('r/size-2')).toBe(2) // the path outline gave reads the visible one
+        expect(agent.get('r/size')).toBe(1) // the hidden one, by its own path
+        await agent.set('r/size-2', 5)
+        expect([a.v, b.v]).toEqual([1, 5])
+    })
+
+    test('a change by the agent runs onChange of the folders that hold it, also on undo and redo', async() => {
+        const obj = {x: 1}
+        const folderChange = vi.fn(), rootChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const f: UiObjectConfig = {type: 'folder', label: 'F', onChange: folderChange, children: [x]}
+        const root: UiObjectConfig = {type: 'folder', label: 'R', onChange: rootChange, children: [f]}
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.appendChild(root)
+        await agent.set('r/f/x', 2)
+        expect(folderChange).toHaveBeenCalledTimes(1)
+        expect(folderChange.mock.calls[0][0]).toMatchObject({config: x, configPath: [f, x], value: 2})
+        expect(rootChange).toHaveBeenCalledTimes(1)
+        expect(rootChange.mock.calls[0][0]).toMatchObject({config: x, configPath: [root, f, x]})
+        await agent.undo()
+        expect(obj.x).toBe(1)
+        expect(folderChange).toHaveBeenCalledTimes(2)
+        um.redo() // the person
+        await new Promise(r => setTimeout(r, 0))
+        expect(obj.x).toBe(2)
+        expect(folderChange).toHaveBeenCalledTimes(3)
+        expect(rootChange).toHaveBeenCalledTimes(3)
+        // removed from the agent: its handlers go
+        agent.removeChild(root)
+        expect(x.parentOnChange).toBeUndefined()
+        expect(f.parentOnChange).toBeUndefined()
+    })
+
+    test('a folder handler that another renderer set (as Tweakpane does) is kept, and runs once', async() => {
+        const obj = {x: 1}
+        const folderChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const f: UiObjectConfig = {type: 'folder', label: 'F', onChange: folderChange, children: [x]}
+        const panelHandler = (ev: any, ...args: any[]) => UiConfigMethods.DispatchOnChangeSync(f, {...ev}, ...args)
+        x.parentOnChange = panelHandler
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild(f)
+        agent.appendChild({type: 'folder', label: 'Other', children: [f]})
+        await agent.set('f/x', 2)
+        expect(folderChange).toHaveBeenCalledTimes(1)
+        expect(x.parentOnChange).toBe(panelHandler)
+        agent.removeChild(f)
+        expect(x.parentOnChange).toBe(panelHandler)
+    })
+
+    test('press and set wait for the frame events of a dispatchMode, as many as the change needs; the person\'s undo too', async() => {
+        const obj = {x: 1}
+        const onClick = vi.fn(), onChange = vi.fn()
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'button', label: 'Go', dispatchMode: 'postFrame', onClick, onChange},
+            {type: 'number', label: 'X', property: [obj, 'x'], dispatchMode: 'preRender'},
+        ]})
+        const within = <T, >(p: Promise<T>) => Promise.race([p.then(() => 'done'), new Promise(r => setTimeout(() => r('stuck'), 100))])
+        expect(await within(agent.press('r/go'))).toBe('done')
+        expect(onClick).toHaveBeenCalledTimes(1)
+        expect(onChange).toHaveBeenCalledTimes(1) // after a second postFrame
+        expect(await within(agent.set('r/x', 2))).toBe('done')
+        expect(obj.x).toBe(2)
+        um.undo() // the person, through the undo manager alone
+        await new Promise(r => setTimeout(r, 0))
+        expect(obj.x).toBe(1)
+    })
+
+    test('press refuses a disabled or read-only button, as set refuses a read-only setting', async() => {
+        const onClick = vi.fn()
+        let off = true
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'button', label: 'Off', disabled: () => off, onClick},
+            {type: 'button', label: 'Locked', readOnly: true, onClick},
+        ]})
+        await expect(agent.press('r/off')).rejects.toThrow(/read-only/)
+        await expect(agent.press('r/locked')).rejects.toThrow(/read-only/)
+        expect(onClick).not.toHaveBeenCalled()
+        off = false
+        await agent.press('r/off')
+        expect(onClick).toHaveBeenCalledTimes(1)
+    })
+
+    test('removing a config from the agent leaves the UI of another renderer, and detaches the agent from its settings', () => {
+        const obj = {x: 1}
+        const blade = {dispose: vi.fn()}, childBlade = {dispose: vi.fn()}
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x'], uiRef: childBlade, uiRefType: 'number'}
+        const root: UiObjectConfig = {type: 'folder', label: 'R', children: [x], uiRef: blade, uiRefType: 'folder'}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild(root)
+        agent.outline('r') // the agent listens to the refreshes of what it walked
+        const removed = vi.spyOn(agent, 'removeRefreshListener')
+        agent.removeChild(root)
+        expect(blade.dispose).not.toHaveBeenCalled()
+        expect(childBlade.dispose).not.toHaveBeenCalled()
+        expect(root.uiRef).toBe(blade)
+        expect(x.uiRef).toBe(childBlade)
+        expect(root.uiRefType).toBe('folder')
+        expect(removed.mock.calls.map(c => c[0])).toEqual(expect.arrayContaining([root, x]))
+    })
+
+    test('a script\'s step replays its changes in order: an async action finishes before the settings after it', async() => {
+        const log: string[] = []
+        const state = {made: false, size: 1}
+        const later = () => new Promise(r => setTimeout(r, 10))
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.codeMode = true
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'button', label: 'Make', onClick: async() => {
+                await later(); state.made = true; log.push('make')
+                return {undo: async() => { await later(); state.made = false; log.push('unmake') }, redo: async() => { await later(); state.made = true; log.push('remake') }}
+            }},
+            {type: 'number', label: 'Size', property: [state, 'size'], onChange: () => log.push(`size ${state.size}${state.made ? '' : ' (no object)'}`)},
+        ]})
+        await agent.run(`await h.press('r/make'); await h.set('r/size', 2)`, 'make one')
+        expect(um.stack).toHaveLength(1)
+        expect(log).toEqual(['make', 'size 2'])
+        await agent.undo() // waits for the whole step
+        expect(log.slice(2)).toEqual(['size 1', 'unmake'])
+        await agent.redo()
+        expect(log.slice(4)).toEqual(['remake', 'size 2'])
+    })
+
+    test('a config with children and no type is a folder', async() => {
+        const o = {a: 1}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({label: 'R', children: [{type: 'number', label: 'A', property: [o, 'a']}]})
+        expect(agent.outline('', 2)).toBe('r/ · R (folder, 1)\n  r/a · A: 1 (number)')
+        expect(agent.find('a')).toContain('r/a · A: 1 (number)')
+        expect(agent.get('r/a')).toBe(1)
+        await agent.set('r/a', 3)
+        expect(o.a).toBe(3)
+    })
+
+    test('an agent made after a panel on the same undo manager keeps the panel\'s undo presets', async() => {
+        class Panel extends UiConfigRendererBase {
+            constructor(um: JSUndoManager) { super(false, undefined, um) }
+            protected _refreshUiConfigObject() { /* nothing drawn */ }
+        }
+        const obj = {x: 1}
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x'], dispatchMode: 'postFrame'}
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const panel = new Panel(um)
+        const preset = um.presets[undoCommandTypes.setValue]
+        const agent = new UiConfigRendererAgent(um)
+        expect(um.presets[undoCommandTypes.setValue]).toBe(preset)
+        agent.appendChild({type: 'folder', label: 'R', children: [x]})
+        await agent.set('r/x', 2)
+        um.undo() // the person, in the panel: the panel's frame applies it
+        panel.dispatchEvent({type: 'postFrame'})
+        await new Promise(r => setTimeout(r, 0))
+        expect(obj.x).toBe(1)
     })
 
     test('agentValueText', () => {
