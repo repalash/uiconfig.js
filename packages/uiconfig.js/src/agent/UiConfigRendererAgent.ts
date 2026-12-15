@@ -1,4 +1,4 @@
-import {getOrCall, IEvent, JSUndoManager} from 'ts-browser-helpers'
+import {getOrCall, IEvent, JSUndoManager, JSUndoManagerCommand} from 'ts-browser-helpers'
 import {UiConfigRendererBase} from '../UiConfigRendererBase'
 import {UiConfigMethods} from '../UiConfigMethods'
 import {ChangeArgs, UiObjectConfig, UiRefreshListener} from '../types'
@@ -37,6 +37,8 @@ export const agentHelperDocs: AgentHelperDoc[] = [
 interface Node {
     path: string
     config: UiObjectConfig
+    /** The folders that hold it, the outermost first */
+    parents: UiObjectConfig[]
 }
 
 /** A tool, as an MCP server or an MCP App lists it ({@link UiConfigRendererAgent.tools}) */
@@ -159,8 +161,6 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     // the parentOnChange that the agent gives the children of each folder, and the ones it gave (see _walk)
     private _parentHandlers = new WeakMap<UiObjectConfig, ChangeHandler>()
     private _ownParentHandlers = new WeakSet<ChangeHandler>()
-    // a script's undo step while it is undone or redone: the agent's undo waits for it (see _groupSteps)
-    private _groupRuns = new WeakMap<object, Promise<void>>()
     private _frameQueued = false
 
     constructor(undoManager?: JSUndoManager | false, methods?: UiConfigMethods) {
@@ -295,18 +295,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         // one after the other, as the script ran them: a step waits for the one before (an async action that makes an
         // object, then the settings of that object)
         const replay = async(list: any[], undo: boolean) => {
-            const run = (async() => {
-                for (const c of list) {
-                    const r = resolve(c)
-                    await (undo ? r.undo() : r.redo())
-                }
-            })()
-            // the agent's undo() waits for it and gets its error; the undo manager does not wait: the error is logged
-            this._groupRuns.set(group, run)
-            try {
-                await run
-            } catch (e) {
-                console.error('uiconfig agent: the undo or redo of a script failed', e)
+            for (const c of list) {
+                const r = resolve(c)
+                await (undo ? r.undo() : r.redo())
             }
         }
         const group = {
@@ -371,15 +362,17 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
 
     /** Visits the configs depth first (hidden ones only with `hidden`); `visit` returns false to skip the children */
     private _walk(visit: (n: Node, depth: number) => boolean | void, hidden = false) {
-        const go = (configs: UiObjectConfig[], parent: UiObjectConfig | undefined, prefix: string, depth: number) => {
+        const go = (configs: UiObjectConfig[], parents: UiObjectConfig[], prefix: string, depth: number) => {
+            const parent = parents[parents.length - 1]
             const used = new Set<string>()
             for (const c of configs) {
                 if (!c) continue
                 if (parent) {
                     UiConfigMethods.SetupPropertyForwarding(c, parent)
                     // a change runs onChange of the folders that hold it, as in a panel (Tweakpane sets the same
-                    // handler on the children it draws): kept when another renderer set one
-                    if (!c.parentOnChange) c.parentOnChange = this._parentHandler(parent)
+                    // handler on the children it draws): kept when another renderer set one; the agent's own follows
+                    // the config to another folder
+                    if (!c.parentOnChange || this._ownParentHandlers.has(c.parentOnChange)) c.parentOnChange = this._parentHandler(parent)
                 }
                 // a config with children and no type is a folder; InitUiConfig would make it an input
                 if (c.type === undefined && c.children !== undefined) c.type = 'folder'
@@ -391,15 +384,24 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                 used.add(seg)
                 if (!hidden && getOrCall(c.hidden, c)) continue
                 const path = prefix + seg
-                if (visit({path, config: c}, depth) === false) continue
-                if (this._isFolder(c)) go(UiConfigMethods.GetChildren(c), c, path + '/', depth + 1)
+                if (visit({path, config: c, parents}, depth) === false) continue
+                if (this._isFolder(c)) go(UiConfigMethods.GetChildren(c), [...parents, c], path + '/', depth + 1)
             }
         }
-        go(this.roots, undefined, '', 0)
+        go(this.roots, [], '', 0)
     }
 
     private _isFolder(c: UiObjectConfig) {
         return c.type === 'folder' || c.type === 'panel' || c.type === undefined && c.children !== undefined
+    }
+
+    /**
+     * A setting the panels show disabled: read-only or disabled itself, or in a disabled folder (as uiconfig.js/dom and
+     * Tweakpane disable what is in a disabled folder)
+     */
+    private _readOnly(n: Node) {
+        const c = n.config
+        return !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) || n.parents.some(f => !!getOrCall(f.disabled, f))
     }
 
     /** The `parentOnChange` of the children of a folder: the change event goes to the folder's handlers */
@@ -443,7 +445,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const unit = getOrCall(c.unit, c)
         if (unit) extra.push(String(unit))
         if (type === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
-        if (getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) extra.push('read-only')
+        if (this._readOnly(n)) extra.push('read-only')
         return `${n.path} · ${label}: ${value} (${extra.join(', ')})`
     }
 
@@ -502,7 +504,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             if (type === 'dropdown') out.options = this._options(c)
         } else if (this._isFolder(c)) out.children = UiConfigMethods.GetChildren(c).length
         out.unit = getOrCall(c.unit, c)
-        out.readOnly = !!(getOrCall(c.readOnly, c) || getOrCall(c.disabled, c))
+        out.readOnly = this._readOnly(n)
         out.hidden = !!getOrCall(c.hidden, c)
         return out
     }
@@ -512,8 +514,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const out: string[] = []
         for (const [path, v] of Object.entries(writes)) {
             try {
-                const {config: c, path: p} = this._node(path)
-                if (getOrCall(c.readOnly, c) || getOrCall(c.disabled, c)) throw new Error('read-only')
+                const n = this._node(path), {config: c, path: p} = n
+                if (this._readOnly(n)) throw new Error('read-only')
                 const before = this._read(c)
                 const next = this._convert(c, before, v)
                 const um = this.undoManager, top = um?.stack[um.sp]
@@ -532,10 +534,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
     }
 
     async press(path: string): Promise<void> {
-        const {config} = this._node(path)
+        const n = this._node(path)
         // as set(): what the panel shows disabled, the agent cannot press
-        if (getOrCall(config.readOnly, config) || getOrCall(config.disabled, config)) throw new Error(`${path}: read-only (disabled)`)
-        await this.methods.clickButton(config)
+        if (this._readOnly(n)) throw new Error(`${path}: read-only (disabled)`)
+        await this.methods.clickButton(n.config)
     }
 
     changes(limit = 8): string {
@@ -599,13 +601,14 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         if (!um) return []
         const paths = this._pathsOf(), steps: Step[] = []
         for (let i = 0; i < n; i++) {
-            const s = (undo ? um.stack[um.sp] : um.stack[um.sp + 1]) as Step | undefined
-            if (!s) break
-            if (undo) um.undo(); else um.redo()
+            if (undo ? !um.canUndo() : !um.canRedo()) break
+            const s = (undo ? um.stack[um.sp] : um.stack[um.sp + 1]) as Step
+            // as JSUndoManager.undo() and redo() do, which return the manager and drop the promise of the step: the
+            // agent waits for each step (an async action, a script's step) before the next, and before it answers
+            if (undo) um.sp--; else um.sp++
             steps.push(s)
-            // a script's step: all its changes, before the next step
-            const run = this._groupRuns.get(s)
-            if (run) await run
+            const cmd = um._rc(s as JSUndoManagerCommand)
+            await (undo ? cmd.undo() : cmd.redo())
         }
         await new Promise(r => setTimeout(r, 0)) // the undo presets set the value asynchronously
         for (const s of steps) if (s.uid && this._baseline.has(s.uid)) this._baseline.set(s.uid, agentValueText(this._read(s.uid)))

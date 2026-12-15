@@ -432,6 +432,68 @@ describe('UiConfigRendererAgent', () => {
         expect(obj.x).toBe(1)
     })
 
+    test('a setting moved to another folder runs the handlers of its new folder', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn(), bChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const a: UiObjectConfig = {type: 'folder', label: 'A', onChange: aChange, children: [x]}
+        const b: UiObjectConfig = {type: 'folder', label: 'B', onChange: bChange, children: []}
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'R', children: [a, b]})
+        await agent.set('r/a/x', 2)
+        expect(aChange).toHaveBeenCalledTimes(1)
+        a.children = []
+        b.children = [x]
+        await agent.set('r/b/x', 3)
+        expect(bChange).toHaveBeenCalledTimes(1)
+        expect(aChange).toHaveBeenCalledTimes(1)
+    })
+
+    test('a disabled folder makes what is in it read-only for the agent, as in the panels', async() => {
+        const obj = {x: 1}
+        const onClick = vi.fn()
+        let off = true
+        const agent = new UiConfigRendererAgent(false)
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'folder', label: 'F', disabled: () => off, children: [
+                {type: 'folder', label: 'G', children: [{type: 'number', label: 'X', property: [obj, 'x']}]},
+                {type: 'button', label: 'Go', onClick},
+            ]},
+        ]})
+        expect(agent.outline('r/f', 2)).toContain('r/f/g/x · X: 1 (number, read-only)')
+        expect(agent.info('r/f/g/x').readOnly).toBe(true)
+        expect(await agent.set('r/f/g/x', 2)).toEqual(['r/f/g/x: not set (read-only)'])
+        await expect(agent.press('r/f/go')).rejects.toThrow(/read-only/)
+        expect([obj.x, onClick.mock.calls.length]).toEqual([1, 0])
+        off = false
+        expect(await agent.set('r/f/g/x', 2)).toEqual(['r/f/g/x: 1 → 2'])
+        await agent.press('r/f/go')
+        expect(onClick).toHaveBeenCalledTimes(1)
+    })
+
+    test('undo and redo wait for an async action\'s undo and redo, one step after the other', async() => {
+        const state = {made: 0}
+        const log: string[] = []
+        const later = () => new Promise(r => setTimeout(r, 10))
+        const um = new JSUndoManager({bindHotKeys: false, limit: 100, debug: false})
+        const agent = new UiConfigRendererAgent(um)
+        agent.appendChild({type: 'folder', label: 'R', children: [
+            {type: 'button', label: 'Make', onClick: async() => {
+                const n = ++state.made
+                return {undo: async() => { log.push('undo ' + n + ' start'); await later(); state.made--; log.push('undo ' + n + ' end') },
+                    redo: async() => { await later(); state.made++ }}
+            }},
+        ]})
+        await agent.press('r/make')
+        await agent.press('r/make')
+        expect(state.made).toBe(2)
+        await agent.undo(2)
+        expect(state.made).toBe(0)
+        expect(log).toEqual(['undo 2 start', 'undo 2 end', 'undo 1 start', 'undo 1 end'])
+        await agent.redo()
+        expect(state.made).toBe(1)
+    })
+
     test('agentValueText', () => {
         expect(agentValueText(0.123456)).toBe('0.1235')
         expect(agentValueText(new Color(0, 0, 1))).toBe('#0000ff')
