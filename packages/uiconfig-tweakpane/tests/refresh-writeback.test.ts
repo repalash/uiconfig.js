@@ -26,4 +26,23 @@ describe('a refresh of a field', () => {
         expect(target.radius).toBe(0.5)
         expect(um.stack).toHaveLength(1)
     })
+
+    it('keeps every digit a step allows: large integers, small steps; no noise with a min off the step', () => {
+        const target = {big: 0, small: 0, off: 0}
+        const renderer = new UiConfigRendererTweakpane(document.body, {autoPostFrame: false}, false)
+        const fields: UiObjectConfig[] = [
+            {type: 'slider', label: 'Big', property: [target, 'big'], bounds: [0, 2e12], stepSize: 1},
+            {type: 'slider', label: 'Small', property: [target, 'small'], bounds: [0, 1], stepSize: 1e-13},
+            {type: 'slider', label: 'Off', property: [target, 'off'], bounds: [0.005, 1], stepSize: 0.01},
+        ]
+        fields.forEach(f => renderer.appendChild(f))
+        renderer.refreshQueue('postFrame')
+        const inputs = ((renderer as any)._root.element as HTMLElement).querySelectorAll('input')
+        const type = (i: number, text: string) => { inputs[i].value = text; inputs[i].dispatchEvent(new Event('change')) }
+        type(0, '1000000000001')
+        type(1, '0.1234567890123')
+        type(2, '0.705')
+        // Tweakpane snaps to the multiples of the step (from 0, not from the min): 0.705 is 0.71, without noise
+        expect(target).toEqual({big: 1000000000001, small: 0.1234567890123, off: 0.71})
+    })
 })
