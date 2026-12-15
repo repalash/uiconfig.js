@@ -832,6 +832,22 @@ describe('UiConfigRendererAgent', () => {
         expect(aChange).toHaveBeenCalledTimes(1)
     })
 
+    test('a setting moved to another folder after the agent changed it: the undo runs the handlers of its new folder', async() => {
+        const obj = {x: 1}
+        const aChange = vi.fn(), bChange = vi.fn()
+        const x: UiObjectConfig = {type: 'number', label: 'X', property: [obj, 'x']}
+        const a: UiObjectConfig = {type: 'folder', label: 'A', onChange: aChange, children: [x]}
+        const b: UiObjectConfig = {type: 'folder', label: 'B', onChange: bChange, children: []}
+        const agent = new UiConfigRendererAgent(new JSUndoManager({bindHotKeys: false, limit: 100, debug: false}))
+        agent.appendChild({type: 'folder', label: 'R', children: [a, b]})
+        await agent.set('r/a/x', 2)
+        a.children = []
+        b.children = [x]
+        await agent.undo()
+        expect(obj.x).toBe(1)
+        expect([aChange.mock.calls.length, bChange.mock.calls.length]).toEqual([1, 1])
+    })
+
     test('a disabled folder makes what is in it read-only for the agent, as in the panels', async() => {
         const obj = {x: 1}
         const onClick = vi.fn()

@@ -540,13 +540,29 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         }
     }
 
-    /** Before an undo or redo of the agent's step: the folders of the path it was made in, while they still hold it */
+    /**
+     * Before an undo or redo of the agent's step: the folders of the path it was made in, while they still hold it; the
+     * folders that hold it now when it moved since
+     */
     private _rebind(step: any) {
         const chain = step?.props ? this._stepChains.get(step.props) : undefined
         if (!chain) return
         const holds = (folder: UiObjectConfig, c: UiObjectConfig) => UiConfigMethods.GetChildren(folder).some(x => x === c || !!c.uuid && x.uuid === c.uuid)
-        for (let i = 1; i < chain.length; i++) if (!holds(chain[i - 1], chain[i])) return // moved since: the handlers of where it is now
-        this._bindChain(chain)
+        let at = chain
+        for (let i = 1; i < chain.length; i++) {
+            if (holds(chain[i - 1], chain[i])) continue
+            // moved since: the folders that hold it now (the first place in the tree), or none when it left the tree
+            const c = chain[chain.length - 1]
+            const found: UiObjectConfig[][] = []
+            this._walk((n) => {
+                if (found.length) return false
+                if (n.config === c || !!c.uuid && n.config.uuid === c.uuid) found.push([...n.parents, n.config])
+            }, true)
+            if (!found.length) return
+            at = found[0]
+            break
+        }
+        this._bindChain(at)
     }
 
     /** The `parentOnChange` of the children of a folder: the change event goes to the folder's handlers */
