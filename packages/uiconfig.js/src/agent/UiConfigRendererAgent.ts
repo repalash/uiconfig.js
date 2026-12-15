@@ -102,6 +102,13 @@ function vectorAxes(v: any): (string | number)[] | undefined {
 type ConfigKey = string | UiObjectConfig
 const keyOf = (c: UiObjectConfig): ConfigKey => c.uuid ?? c
 
+/** The kind of a setting, with the aliases the panels take (uiconfig.js/dom): `select` is a dropdown, `vector` a vec */
+const kindOf = (c: UiObjectConfig) => {
+    const t = String(c.type ?? '')
+    return t === 'select' ? 'dropdown' : t === 'vector' ? 'vec' : t
+}
+const VECTOR_KINDS = ['vec', 'vec2', 'vec3', 'vec4']
+
 /** The steps an undo step holds: a script's step its steps, any other step itself */
 const stepsIn = (s: Step): Step[] => Array.isArray((s as any)?.steps) ? (s as any).steps : [s]
 
@@ -360,7 +367,8 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         this._scriptSteps = steps
         try {
             const value = await fn(this.helpers, ...names.map(k => this.scope[k]))
-            return edited ? [`The person edited the script before it ran; what ran:\n${code}`, value] : value
+            // the note before the result's own items: resultContent() finds images at the top level of the result
+            return edited ? [`The person edited the script before it ran; what ran:\n${code}`, ...Array.isArray(value) ? value : [value]] : value
         } finally {
             this._scriptSteps = undefined
             this._groupSteps(steps, 'script' + (why ? ': ' + why : ''))
@@ -556,13 +564,14 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         this._baseline.set(keyOf(c), seen)
         const value = seen.text
         const extra: string[] = [type]
-        if (['slider', 'number', 'vec', 'vec2', 'vec3', 'vec4'].includes(type) && c.bounds !== undefined) {
+        const kind = kindOf(c)
+        if (['slider', 'number', ...VECTOR_KINDS].includes(kind) && c.bounds !== undefined) {
             const {min, max} = UiConfigMethods.GetBounds(c, type !== 'slider')
             extra.push(`${agentValueText(min)}…${agentValueText(max)}`)
         }
         const unit = getOrCall(c.unit, c)
         if (unit) extra.push(String(unit))
-        if (type === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
+        if (kind === 'dropdown') extra.push('options: ' + this._options(c).map(o => o.label).join(' | '))
         if (this._readOnly(n)) extra.push('read-only')
         if (this._hidden(n)) extra.push('hidden')
         const alias = aliases?.get(n.path)
@@ -649,8 +658,9 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
         const out: Record<string, unknown> = {path: n.path, label: UiConfigMethods.GetLabel(c), type}
         if (!this._isFolder(c) && type !== 'button') {
             out.value = agentValueText(this.get(path))
-            if (['slider', 'number', 'vec', 'vec2', 'vec3', 'vec4'].includes(type)) Object.assign(out, UiConfigMethods.GetBounds(c, type !== 'slider'))
-            if (type === 'dropdown') out.options = this._options(c)
+            const kind = kindOf(c)
+            if (['slider', 'number', ...VECTOR_KINDS].includes(kind)) Object.assign(out, UiConfigMethods.GetBounds(c, kind !== 'slider'))
+            if (kind === 'dropdown') out.options = this._options(c)
         } else if (this._isFolder(c)) out.children = UiConfigMethods.GetChildren(c).length
         out.unit = getOrCall(c.unit, c)
         out.readOnly = this._readOnly(n)
@@ -810,7 +820,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
 
     /** A value as the setting takes it: of the current value's type; an object value (a color, a vector) on a copy */
     private _convert(c: UiObjectConfig, current: any, v: any) {
-        if (c.type === 'dropdown') {
+        if (kindOf(c) === 'dropdown') {
             // only its options, as the panels offer them
             const options = this._options(c)
             const option = options.find(o => o.label === v || o.value === v)
@@ -831,7 +841,7 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
             if (!Number.isFinite(n)) throw new Error(`a number setting, not ${agentValueText(v)}`)
             return n
         }
-        if (typeof current === 'string' && typeof v !== 'string' && c.type !== 'dropdown') throw new Error(`a text setting, not ${agentValueText(v)}`)
+        if (typeof current === 'string' && typeof v !== 'string' && kindOf(c) !== 'dropdown') throw new Error(`a text setting, not ${agentValueText(v)}`)
         const axes = current && typeof current === 'object' ? vectorAxes(current) : undefined
         if (axes) return this._vector(current, axes, v)
         if (current && typeof current === 'object' && typeof current.clone === 'function' && !(v && v.constructor === current.constructor)) {
@@ -888,11 +898,11 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
      * without bounds), or each component of a vector. The same value when it is inside them.
      */
     private _clamp(c: UiObjectConfig, v: any) {
-        if (c.type === 'dropdown') return v
+        if (kindOf(c) === 'dropdown') return v
         const {min, max} = UiConfigMethods.GetBounds(c, c.type !== 'slider')
         const clamp = (n: number) => Math.min(max, Math.max(min, n))
         if (typeof v === 'number') return clamp(v)
-        if (!v || typeof v !== 'object' || !['vec', 'vec2', 'vec3', 'vec4'].includes(c.type ?? '')) return v
+        if (!v || typeof v !== 'object' || !VECTOR_KINDS.includes(kindOf(c))) return v
         const axes: (string | number)[] = Array.isArray(v) ? v.map((_: any, i: number) => i) : ['x', 'y', 'z', 'w'].filter(a => typeof v[a] === 'number')
         if (axes.every(a => clamp(v[a]) === v[a])) return v
         // on a copy: the value given can be the agent's own (an array) or one _convert made

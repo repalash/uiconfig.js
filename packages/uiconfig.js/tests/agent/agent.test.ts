@@ -509,6 +509,33 @@ describe('UiConfigRendererAgent', () => {
         expect(r2.content).toHaveLength(1)
     })
 
+    test('a select (a dropdown, as uiconfig.js/dom takes it) takes only its options; a vector alias keeps its bounds', async() => {
+        const card = {side: 0, at: {x: 0, y: 0}}
+        const a = new UiConfigRendererAgent()
+        a.appendChild({type: 'folder', label: 'Card', children: [
+            {type: 'select', label: 'Side', property: [card, 'side'], children: [{label: 'Front', value: 0}, {label: 'Back', value: 1}]},
+            {type: 'vector', label: 'At', property: [card, 'at'], bounds: [-1, 1]},
+        ]})
+        expect(await a.set('card/side', 'Back')).toEqual(['card/side: 0 → 1'])
+        expect(await a.set('card/side', 99)).toEqual(['card/side: not set (not an option: 99; options: Front | Back)'])
+        expect(card.side).toBe(1)
+        expect(a.outline('card')).toMatch(/card\/side · Side: 1 \(select, options: Front \| Back\)/)
+        await a.set('card/at', [5, 0])
+        expect(card.at).toEqual({x: 1, y: 0})
+    })
+
+    test('a script the person edited: its image results stay images, after the note', async() => {
+        const {agent} = scene()
+        agent.codeMode = true
+        agent.approveScript = ({code}) => ({run: true, code: code + ' // edited'})
+        agent.addHelper({name: 'render', signature: 'render()', description: ''}, () => ({type: 'image', data: 'AAAA', mimeType: 'image/png'}))
+        const r = await agent.callTool('ui_script', {code: 'return [1, h.render()]'})
+        expect(r.content.filter(c => c.type === 'image')).toEqual([{type: 'image', data: 'AAAA', mimeType: 'image/png'}])
+        const text = r.content.filter(c => c.type === 'text').map(c => (c as any).text).join('\n')
+        expect(text).toContain('The person edited the script before it ran')
+        expect(text).not.toContain('AAAA')
+    })
+
     test('approveScript: refuse with a note, run as edited, the reason reaches it; the tool asks for a reason', async() => {
         const {agent, diamond} = scene()
         agent.codeMode = true
