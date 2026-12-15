@@ -16,7 +16,7 @@
         "test": "npm run check && vitest run",
         "serve": "ws",
         "prepack": "npm run build && npm run docs",
-        "docs": "typedoc ./src/index.ts ./src/dom/index.ts",
+        "docs": "typedoc ./src/index.ts ./src/dom/index.ts ./src/number/index.ts",
         "lint": "eslint src --fix",
         "check": "tsc -p tsconfig.json --noEmit && eslint src",
         "prepublishOnly": "npm run test",
@@ -32,6 +32,10 @@
             "types": "./dist/dom/index.d.ts",
             "import": "./dist/dom.mjs"
         },
+        "./number": {
+            "types": "./dist/number/index.d.ts",
+            "import": "./dist/number.mjs"
+        },
         "./dist/": {
             "import": "./dist/",
             "require": "./dist/"
@@ -45,6 +49,9 @@
         "*": {
             "dom": [
                 "./dist/dom/index.d.ts"
+            ],
+            "number": [
+                "./dist/number/index.d.ts"
             ]
         }
     },
@@ -116,6 +123,7 @@
         "three": "^0.186.1"
     },
     "dependencies": {
+        "jsep": "^1.6.0",
         "ts-browser-helpers": ">=0.19.4"
     },
     "optionalDependencies": {

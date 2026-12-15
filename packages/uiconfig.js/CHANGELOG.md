@@ -4,6 +4,21 @@ uiconfig.js is a UI renderer framework to generate UIs from a JSON/ts decorators
 
 ## [Unreleased]
 - Fix: a deep refresh (`config.uiRefresh(true, ...)`) also refreshes children that a function gave (`children: [() => [...]]` or `children: () => [...]`): the ones the renderer drew. `UiConfigMethods.GetChildren` keeps what it resolved for such a config (`UiConfigMethods.GetResolvedChildren(config)`), and the refresh walks those without calling the functions again. Before, they were skipped, so a panel built that way (threepipe's object extensions) kept showing old values after a refresh of its parent.
+- `uiconfig.js/number`, a new entry: what the renderers share for numeric inputs (number, slider, vector).
+  - `evaluateNumberExpression(text, units?)` (and `NumberExpression.Evaluate`, which the renderers call; replace it to use another evaluator): the value of a typed text, parsed with jsep (a new dependency, 3.5 kB gzipped, used only by this entry). It handles arithmetic with precedence, `^` as a power, parentheses, the constants (`pi`, `tau`, `e`, ...; `NumberExpression.Constants`), the functions (`sqrt`, `sin`, `clamp`, `lerp`, ...; `NumberExpression.Functions`), `2k`, `3M` and `1b`, and the units of the field's type: `2.5cm` or `1m 20cm` in a distance field, `45deg` or `45°` in an angle field. Nothing else is reachable: no properties, no globals.
+  - `numberUnits`: the units by type (distance, angle, temperature, pixel), which you can add to. `findNumberUnit` and `convertNumberUnit`.
+  - `NumberUnitPreferences`: the unit that each type is shown in, as the person picked it, kept in `localStorage`. `ShownUnit(unit, type)`, `Set(type, id)`, `Subscribe(listener)`.
+  - `attachNumberDrag(handle, options)`: drag a handle left or right to change a value. A mouse drag locks the pointer and draws a cursor that wraps at the window edges, so the drag never stops; touch and Safari use a plain drag. Shift moves 10x and Alt 0.1x, Escape restores the start value, and a drag is one undo step. `startPointerDrag` is the drag alone.
+  - A sign typed before a number with a unit is part of the number: `-40F` in a Celsius field is -40 °C (the conversion of a temperature has an offset, so converting 40 °F and negating it gives another value).
+  - Only a sideways move changes the value of a drag: a vertical move does not start the drag, so it does not round a value finer than the step.
+  - A drag rounds the value to the step, then clamps it to the bounds: a bound that is not on the step (0.96 with a step of 0.1) is not passed.
+  - The plain drag runs until the pointer lock engages: a lock that the browser grants late (after a permission prompt) is taken during the drag, and one granted after the drag ended is released. Before, a lock granted after 100 ms left the pointer locked and the drag stopped moving.
+- `uiconfig.js/dom` uses it:
+  - A number field is a text field: it takes expressions and units (`2*pi`, `1m 20cm`). An invalid value shows the value again. ArrowUp and ArrowDown step by the `stepSize` (Shift 10x, Alt 0.1x); without one, by 1, as before.
+  - A field with a `unit` has a unit after it: the person picks the unit that every field of that type shows. A unit that is not in `numberUnits` is a label. A bar and a monitor show the value with the unit.
+  - The drag of a name (the scrub) is endless (pointer lock), and Escape restores the value. It moves one `stepSize` per 10 pixels; before, one per pixel. Without a `stepSize`, the step depends on the value: a power of 10, a tenth of the value, at most a tenth of the bounds. The value is rounded to the step.
+  - A vector shows the name of each component (X, Y, Z, W) in its field. Drag the name to change that component.
+- `unit` and `unitType` in `UiObjectConfig`: the unit of a numeric value as the property stores it (`'m'`, `'rad'`, ...), for renderers that show it in a unit the person picks.
 - Fix, `uiconfig.js/dom`: a refresh does not read the fields of a hidden config (or of a hidden folder), whose value can be missing then (a field hidden while there is no object to edit); they update when they show. Before, a field shown and then hidden again sent an error to `onError` on each refresh.
 
 ## v0.5.2

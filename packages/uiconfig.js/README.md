@@ -685,6 +685,37 @@ An ES module (`dist/dom.mjs`, about 12 KB gzip after an app's minifier, with its
 UMD and CommonJS bundles. Options, refresh, tooltips (a hook, the native `title` by default), theming and icons:
 [DOM.md](./DOM.md).
 
+## Number inputs: `uiconfig.js/number`
+
+The number, slider and vector fields of `uiconfig.js/dom`, uiconfig-tweakpane and uiconfig-panel share these:
+
+- A typed value can be an expression: `2*pi`, `sqrt(2)/2`, `2^10`, `2k`, and units of the field's type: `2.5cm` or
+  `1m 20cm` in a distance field, `45deg` in an angle field. It is parsed with [jsep](https://github.com/EricSmekens/jsep)
+  and only numbers, the constants and the functions in `NumberExpression` are reachable. Replace
+  `NumberExpression.Evaluate` to use another evaluator (for example mathjs) in every renderer.
+- Drag the label (or the knob, or the X/Y/Z of a vector) to change the value without stopping at the edge of the window:
+  the pointer is locked and a cursor wraps around. It moves one `stepSize` per 10 pixels. Shift moves 10x and Alt 0.1x,
+  and Escape restores the value. A drag is one undo step.
+- `unit` (and `unitType`) on a config is the unit that the property stores, like `'m'` or `'rad'`. The field shows the
+  value in the unit that the person picks for that type, in a select after the field. Every distance field then shows
+  centimetres, for example, and the pick is kept in `localStorage`. `bounds` and `stepSize` stay in the unit of the
+  property.
+
+```javascript
+{type: 'number', label: 'Height', property: [box, 'height'], unit: 'm', bounds: [0, 10]}
+{type: 'vec3', label: 'Rotation', property: [mesh, 'rotation'], unit: 'rad'}
+```
+
+```javascript
+import {NumberExpression, NumberUnitPreferences, numberUnits} from 'uiconfig.js/number'
+
+NumberExpression.Functions.smoothstep = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
+numberUnits.distance.um = {name: 'Micrometers', symbol: 'µm', toBase: v => v * 1e-6, fromBase: v => v / 1e-6}
+NumberUnitPreferences.Set('distance', 'cm') // what the person would pick
+```
+
+An ES module (`dist/number.mjs`, with jsep as a dependency); it is not in the UMD and CommonJS bundles of the core.
+
 ## Integration with three.js
 
 If supported in the renderer(like in tweakpane) the three.js objects will work out of the box for Color and Vector2,

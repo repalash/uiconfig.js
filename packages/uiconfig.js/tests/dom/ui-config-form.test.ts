@@ -5,6 +5,7 @@ import {Color, Vector3} from 'three'
 import {JSUndoManager} from 'ts-browser-helpers'
 import {UiConfigMethods, UiObjectConfig} from '../../src'
 import {addIcons, isIntegerName, lucideIcon, lucideIcons, UiConfigForm, UiConfigFormTooltip} from '../../src/dom'
+import {NumberUnitPreferences} from '../../src/number'
 
 // Node has no DOM: a small element with what the form uses
 class FakeElement {
@@ -28,6 +29,7 @@ class FakeElement {
         add: (...c: string[]) => this.className = [...new Set([...this.className.split(' ').filter(Boolean), ...c])].join(' '),
         remove: (...c: string[]) => this.className = this.className.split(' ').filter(x => x && !c.includes(x)).join(' '),
         contains: (c: string) => this.className.split(' ').includes(c),
+        toggle: (c: string, on: boolean) => on ? this.classList.add(c) : this.classList.remove(c),
     }
     constructor(readonly tagName: string) {}
     setAttribute(name: string, value: string) {
@@ -65,6 +67,13 @@ class FakeElement {
         this._listeners.set(type, (this._listeners.get(type) ?? []).filter(x => x !== f))
     }
     setPointerCapture() {}
+    hasPointerCapture() {
+        return false
+    }
+    releasePointerCapture() {}
+    get ownerDocument() {
+        return globalThis.document
+    }
     fire(type: string, e: any = {}) {
         for (const f of this._listeners.get(type) ?? []) f({preventDefault: () => {}, pointerId: 1, clientX: 0, button: 0, ...e})
     }
@@ -379,10 +388,10 @@ describe('UiConfigForm', () => {
             name.fire('pointermove', {clientX: dx})
             name.fire('pointerup')
         }
-        drag(100) // 0.01 per px from 1
+        drag(100) // no stepSize: a step for the value (0.1 from 1) per 10 px
         expect(target.width).toBeCloseTo(2)
         drag(100)
-        expect(target.width).toBeCloseTo(2 + 0.02 * 100)
+        expect(target.width).toBeCloseTo(3)
         undoManager.undo()
         expect(target.width).toBeCloseTo(2)
     })
@@ -464,7 +473,8 @@ describe('UiConfigForm', () => {
         check.fire('change')
         expect(target.autoNearFar).toBe(false)
         const [near] = row(form, 'Near').inputs
-        expect(near.type).toBe('number')
+        expect(near.type).toBe('text') // a text field: it takes typed expressions (2*pi, 1m 20cm)
+        expect((near as any).inputMode).toBe('decimal')
         near.value = '0.25'
         near.fire('change')
         expect(target.near).toBe(0.25)
@@ -774,7 +784,7 @@ describe('UiConfigForm', () => {
         await frame()
         name.fire('pointerup')
         await frame()
-        expect(target.width).toBeCloseTo(4)
+        expect(target.width).toBeCloseTo(3)
         undoManager.undo()
         await frame()
         expect(target.width).toBeCloseTo(2)
@@ -1039,7 +1049,7 @@ describe('UiConfigForm', () => {
         expect(target.width).toBe(1)
     })
 
-    test('a scrub moves by the stepSize per pixel, else by at most 1% of the bounds', () => {
+    test('a scrub moves by the stepSize per 10 pixels, else by a step for the value and the bounds', () => {
         const target = {bias: 0, small: 0}
         const form = new UiConfigForm([
             {type: 'number', label: 'Bias', property: [target, 'bias'], bounds: [-0.001, 0.001], stepSize: 0.00001},
@@ -1051,13 +1061,13 @@ describe('UiConfigForm', () => {
             name.fire('pointermove', {clientX: dx})
             name.fire('pointerup')
         }
-        scrub('Bias', 3)
+        scrub('Bias', 30)
         expect(target.bias).toBeCloseTo(0.00003, 10)
-        scrub('Small', 5)
-        expect(target.small).toBeCloseTo(0.005, 10)
+        scrub('Small', 20) // no stepSize: 0.01 (a tenth of the bounds, for a value of 0) per 10 px
+        expect(target.small).toBeCloseTo(0.02, 10)
     })
 
-    test('the arrow keys and the spinner of a number field step by the stepSize; without one, any value', () => {
+    test('the arrow keys step by the stepSize (Shift 10x, Alt 0.1x); without one, by 1; a typed value off the step is kept', () => {
         const target = {bias: 0, size: 0.5, n: 0, offset: new Vector3()}
         const form = new UiConfigForm([
             {type: 'number', label: 'Bias', property: [target, 'bias'], bounds: [-0.001, 0.001], stepSize: 0.00001},
@@ -1065,15 +1075,174 @@ describe('UiConfigForm', () => {
             {type: 'number', label: 'N', property: [target, 'n']},
             {type: 'vec3', label: 'Offset', property: [target, 'offset'], stepSize: 0.1},
         ])
-        expect(row(form, 'Bias').inputs[0].step).toBe('0.00001')
-        expect(row(form, 'Size').inputs.map(i => i.step)).toEqual(['0.05', '0.05'])
-        expect(row(form, 'N').inputs[0].step).toBe('any')
-        expect(row(form, 'Offset').inputs.map(i => i.step)).toEqual(['0.1', '0.1', '0.1'])
-        // a typed value off the step is kept
+        const key = (el: FakeElement, k: string, mods = {}) => el.fire('keydown', {key: k, ...mods})
         const bias = row(form, 'Bias').inputs[0]
+        key(bias, 'ArrowUp')
+        expect(target.bias).toBe(0.00001)
+        expect(bias.value).toBe('0.00001')
+        const size = row(form, 'Size').inputs[1]
+        key(size, 'ArrowUp')
+        expect(target.size).toBe(0.55)
+        key(size, 'ArrowDown', {altKey: true})
+        expect(target.size).toBe(0.545)
+        const n = row(form, 'N').inputs[0]
+        key(n, 'ArrowUp', {shiftKey: true})
+        expect(target.n).toBe(10)
+        key(n, 'ArrowLeft')
+        expect(target.n).toBe(10)
+        const [, y] = row(form, 'Offset').inputs
+        key(y, 'ArrowDown')
+        expect(target.offset.y).toBe(-0.1)
+        // a typed value off the step is kept
         bias.value = '0.000015'
         bias.fire('change')
         expect(target.bias).toBe(0.000015)
+    })
+
+    test('a number field takes expressions; an invalid one shows the value again', () => {
+        const target = {a: 1, offset: new Vector3()}
+        const form = new UiConfigForm([
+            {type: 'number', label: 'A', property: [target, 'a'], bounds: [0, 100]},
+            {type: 'vec3', label: 'Offset', property: [target, 'offset']},
+        ])
+        const [a] = row(form, 'A').inputs
+        a.value = '2 + 3 * 4'
+        a.fire('change')
+        expect(target.a).toBe(14)
+        a.value = '2^10' // clamped to the bounds
+        a.fire('change')
+        expect(target.a).toBe(100)
+        expect(a.value).toBe('100')
+        a.value = 'alert(1)'
+        a.fire('change')
+        expect(target.a).toBe(100)
+        expect(a.value).toBe('100')
+        const [x] = row(form, 'Offset').inputs
+        x.value = 'sqrt(2)/2'
+        x.fire('change')
+        expect(target.offset.x).toBeCloseTo(Math.SQRT1_2)
+    })
+
+    test('a vector component changes with a drag of its axis name, as one undo step', () => {
+        const target = {offset: new Vector3(1, 2, 3)}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const lasts: boolean[] = []
+        const form = new UiConfigForm([{type: 'vec3', label: 'Offset', property: [target, 'offset'], stepSize: 0.5, onChange: (e: any) => lasts.push(e.last)}], {undoManager})
+        const axes = (form.element as any as FakeElement).all().filter(e => e.className === 'ucf-axis')
+        expect(axes.map(e => e.textContent)).toEqual(['X', 'Y', 'Z'])
+        const [, yAxis] = axes
+        yAxis.fire('pointerdown', {clientX: 0})
+        yAxis.fire('pointermove', {clientX: 20})
+        yAxis.fire('pointermove', {clientX: 40})
+        yAxis.fire('pointerup')
+        expect(target.offset.toArray()).toEqual([1, 4, 3])
+        expect(row(form, 'Offset').inputs[1].value).toBe('4')
+        expect(lasts).toEqual([false, false, true])
+        undoManager.undo()
+        expect(target.offset.toArray()).toEqual([1, 2, 3])
+    })
+    test('a unit: the person picks the unit the fields of its type show; typed values can carry a unit', () => {
+        NumberUnitPreferences.Persist = false
+        NumberUnitPreferences.Reset()
+        try {
+            const target = {height: 1.5, depth: 0.2, angle: Math.PI / 2, mass: 3, offset: new Vector3(1, 0, 0)}
+            const form = new UiConfigForm([
+                {type: 'number', label: 'Height', property: [target, 'height'], unit: 'm', bounds: [0, 2]},
+                {type: 'slider', label: 'Depth', property: [target, 'depth'], unit: 'm', bounds: [0, 1], stepSize: 0.01},
+                {type: 'number', label: 'Angle', property: [target, 'angle'], unit: 'rad'},
+                {type: 'number', label: 'Mass', property: [target, 'mass'], unit: 'kg'},
+                {type: 'vec3', label: 'Offset', property: [target, 'offset'], unit: 'm'},
+            ])
+            const [height, unit] = row(form, 'Height').inputs
+            expect(height.value).toBe('1.5')
+            expect(unit.className).toContain('ucf-unit')
+            expect(unit.children.map(o => o.textContent)).toEqual(['m', 'cm', 'mm', 'km', 'in', 'ft', 'mi'])
+            expect(unit.value).toBe('m')
+            // a unit that is not in numberUnits: a label
+            const mass = row(form, 'Mass').inputs[1]
+            expect(mass.children.map(o => o.textContent)).toEqual(['kg'])
+            expect(mass.className).toContain('ucf-unit-fixed')
+
+            unit.value = 'cm'
+            unit.fire('change')
+            expect(NumberUnitPreferences.Get('distance')).toBe('cm')
+            // every distance field shows centimetres
+            expect(height.value).toBe('150')
+            expect(row(form, 'Depth').inputs[1].value).toBe('20')
+            expect(row(form, 'Offset').inputs.slice(0, 3).map(i => i.value)).toEqual(['100', '0', '0'])
+            expect(row(form, 'Offset').inputs[3].value).toBe('cm')
+            expect(row(form, 'Angle').inputs[0].value).toBe(String(+(Math.PI / 2).toPrecision(12)))
+            // typed in the shown unit, stored in the unit of the property
+            height.value = '120'
+            height.fire('change')
+            expect(target.height).toBeCloseTo(1.2)
+            height.value = '1in'
+            height.fire('change')
+            expect(target.height).toBeCloseTo(0.0254)
+            height.value = '1m 20cm'
+            height.fire('change')
+            expect(target.height).toBeCloseTo(1.2)
+            height.value = '5m' // the bounds are in the unit of the property
+            height.fire('change')
+            expect(target.height).toBe(2)
+            expect(height.value).toBe('200')
+            // the keys step by the stepSize in the shown unit
+            row(form, 'Depth').inputs[1].fire('keydown', {key: 'ArrowUp'})
+            expect(target.depth).toBeCloseTo(0.21)
+            expect(row(form, 'Depth').inputs[1].value).toBe('21')
+            // the drag too: 1 cm per 10 px
+            const name = row(form, 'Depth').row.children[0]
+            name.fire('pointerdown', {clientX: 0})
+            name.fire('pointermove', {clientX: 30})
+            name.fire('pointerup')
+            expect(target.depth).toBeCloseTo(0.24)
+            expect(row(form, 'Depth').inputs[1].value).toBe('24')
+            // an angle field takes degrees
+            const angle = row(form, 'Angle').inputs[0]
+            angle.value = '45deg'
+            angle.fire('change')
+            expect(target.angle).toBeCloseTo(Math.PI / 4)
+            form.dispose()
+        } finally {
+            NumberUnitPreferences.Set('distance', undefined)
+            NumberUnitPreferences.Persist = true
+            NumberUnitPreferences.Reset()
+        }
+    })
+
+    test('a bar shows the value of a field in the unit picked for its type', () => {
+        NumberUnitPreferences.Persist = false
+        NumberUnitPreferences.Reset()
+        try {
+            const target = {height: 1.5, angle: Math.PI}
+            const form = new UiConfigForm([
+                {type: 'number', label: 'Height', property: [target, 'height'], unit: 'm'},
+                {type: 'monitor', label: 'Angle', property: [target, 'angle'], unit: 'rad'},
+            ], {layout: 'bar'})
+            const values = () => (form.element as any as FakeElement).all().filter(e => e.className === 'ucf-value' || e.className.startsWith('ucf-value ')).map(e => e.textContent)
+            expect(values()).toEqual(['1.5 m', '3.142 rad'])
+            NumberUnitPreferences.Set('distance', 'mm')
+            NumberUnitPreferences.Set('angle', 'deg')
+            expect(values()).toEqual(['1500 mm', '180°'])
+            form.dispose()
+        } finally {
+            NumberUnitPreferences.Set('distance', undefined)
+            NumberUnitPreferences.Set('angle', undefined)
+            NumberUnitPreferences.Persist = true
+            NumberUnitPreferences.Reset()
+        }
+    })
+
+    test('a disposed form does not listen to the unit picks', () => {
+        NumberUnitPreferences.Persist = false
+        const target = {height: 1}
+        const form = new UiConfigForm([{type: 'number', label: 'Height', property: [target, 'height'], unit: 'm'}])
+        const [height] = row(form, 'Height').inputs
+        form.dispose()
+        NumberUnitPreferences.Set('distance', 'cm')
+        expect(height.value).toBe('1')
+        NumberUnitPreferences.Set('distance', undefined)
+        NumberUnitPreferences.Persist = true
     })
 
     test('dispose removes the form', () => {

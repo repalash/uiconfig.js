@@ -152,6 +152,19 @@ export interface UiObjectConfig<T = any, TType extends UiObjectType = UiObjectTy
     stepSize?: ValOrFunc<number>;
 
     /**
+     * The unit of the value as the property stores it, for numeric inputs (number, slider, vector): an id of
+     * `numberUnits` in `uiconfig.js/number`, like `'m'`, `'mm'`, `'rad'` or `'deg'`. A renderer can show the value in
+     * another unit of the same type (the person picks it, see `NumberUnitPreferences`), and a typed value can carry a
+     * unit (`2.5cm`, `45deg`). `bounds` and `stepSize` are in this unit.
+     */
+    unit?: ValOrFunc<string | undefined>;
+    /**
+     * The type of {@link unit} in `numberUnits` (`'distance'`, `'angle'`, ...), for a unit id that more than one type
+     * has. Optional: by default, the first type that has the unit.
+     */
+    unitType?: ValOrFunc<string | undefined>;
+
+    /**
      * Only for folders. The Ui element will be expanded if this is true.
      * This can be a boolean or a function that returns a boolean.
      * If this is not set to a function, config.expanded can be read to get the current state.

@@ -35,9 +35,10 @@ export default defineConfig(({mode}) => {
                 buildDelay: 1000,
             } : null,
             lib: {
-                // the ES modules: the core (dist/index.mjs) and the plain-DOM form `uiconfig.js/dom` (dist/dom.mjs, which
-                // imports the core from ./index.mjs). The UMD and CommonJS bundles are the core only.
-                entry: umd ? 'src/index.ts' : {index: 'src/index.ts', dom: 'src/dom/index.ts'},
+                // the ES modules: the core (dist/index.mjs), the plain-DOM form `uiconfig.js/dom` (dist/dom.mjs, which
+                // imports the core from ./index.mjs) and the number inputs `uiconfig.js/number` (dist/number.mjs: typed
+                // expressions, units, drag). The UMD and CommonJS bundles are the core only.
+                entry: umd ? 'src/index.ts' : {index: 'src/index.ts', dom: 'src/dom/index.ts', number: 'src/number/index.ts'},
                 formats: umd ? ['umd', 'cjs'] : ['es'],
                 name: name,
                 fileName: (format, entryName) => umd ?
@@ -52,8 +53,10 @@ export default defineConfig(({mode}) => {
             rollupOptions: {
                 output: {
                     // inlineDynamicImports: false,
-                    // the code that both ES entries use (index.mjs and dom.mjs import it): one file with a stable name
-                    chunkFileNames: 'core.mjs',
+                    // the code that more than one ES entry uses stays in its entry, which the others import: the core in
+                    // index.mjs, the number inputs in number.mjs (dom.mjs imports both)
+                    manualChunks: umd ? undefined : id => id.includes('/src/number/') ? 'core-number' : id.includes('/src/') && !id.includes('/src/dom/') ? 'core' : undefined,
+                    chunkFileNames: '[name].mjs',
                 },
                 external: umd ? [] : externalDeps(packageJson),
             },
