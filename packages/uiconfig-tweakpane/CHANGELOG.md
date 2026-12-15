@@ -1,6 +1,8 @@
 # Changelog for uiconfig-tweakpane
 
 ## [Unreleased]
+- Fix: a refresh of a field does not write its value back. Tweakpane's step and range change the value a field shows (0.7 on a step of 0.01 is 0.7000000000000001), and on a refresh that change went to the property, with an undo step, as if the person had edited it. In the threepipe editor a plugin that set its bloom radius to 0.7 got a step `Radius: 0.7 → 0.7000000000000001`.
+- Fix: a value from a field with a step reaches the property without the float noise of Tweakpane's step (`round(v / step) * step`): a person typing 0.5 on a step of 0.01 set 0.49999999999999994. It is rounded to the decimal places of the step, the min and the max, so a value the field allows keeps all its digits (1000000000001 on a step of 1, a max of 0.96 on a step of 0.1), also each component of a vector with a step.
 - Fix: `disposeUiConfig` (and so `removeChild`, and a redraw with another type) removes the blade from its parent before the dispose. Tweakpane 3 takes a disposed blade out of its parent's list but keeps the blade's `parent`, so the panel kept each removed blade, its DOM and its listener. In the threepipe editor, each select and deselect left the inspector's folder in memory.
 - Fix: a control adds its dispose handler to its blade once. Before, each refresh added another, so a control refreshed every frame (a monitor, a live value) gained a listener per frame for as long as its blade lived.
 - Fix: the dispose of a blade that a config no longer shows (it was drawn again as a new blade) leaves the config as it is. Before, it cleared `uiRef` and removed the renderer's refresh listener, so the new blade stopped refreshing.

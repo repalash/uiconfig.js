@@ -172,6 +172,32 @@ export const tpDropdownInputGenerator = (parent: FolderApi, config: UiObjectConf
     return i
 }
 
+/** The decimal places of a number as written: 0.01 has 2, 1e-13 has 13, 1.5e-7 has 8, 5 has 0 */
+function decimalsOf(n: number) {
+    const [m, e] = String(Math.abs(n)).split('e')
+    return Math.max(0, (m.split('.')[1] ?? '').length - (e ? Number(e) : 0))
+}
+
+/**
+ * A value from a field with a step, without the float noise of Tweakpane's step constraint (`round(v / step) * step`:
+ * 0.7 is 0.7000000000000001 and 0.5 is 0.49999999999999994 on a step of 0.01): rounded to the decimal places of the
+ * step, the min and the max (a value clamped to a bound has the bound's), so a value the field allows keeps all its
+ * digits (1e12 + 1 on a step of 1, 0.96 as the max on a step of 0.1). A number, or each component of a vector with a
+ * step (its x, y, z, w params).
+ */
+function stepValue(v: any, params: any) {
+    const clean = (n: unknown, p: any) => {
+        const step = p?.step
+        if (typeof n !== 'number' || !Number.isFinite(n) || typeof step !== 'number' || !(step > 0)) return n
+        const places = Math.max(decimalsOf(step), ...[p.min, p.max].map(b => typeof b === 'number' && Number.isFinite(b) ? decimalsOf(b) : 0))
+        return places > 100 ? n : +n.toFixed(places)
+    }
+    if (typeof v === 'number') return clean(v, params)
+    if (!v || typeof v !== 'object' || !params) return v
+    for (const a of ['x', 'y', 'z', 'w']) if (typeof v[a] === 'number') v[a] = clean(v[a], params[a]?.step !== undefined ? params[a] : params)
+    return v
+}
+
 export const tpSliderInputGenerator = (parent: FolderApi, config: UiObjectConfig, plugin: UiConfigRendererTweakpane, params?: any) => {
     const bounds = getOrCall(config.bounds)
     const max = (bounds?.length ?? 0) >= 2 ? bounds![1] : 1
@@ -239,9 +265,12 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
                 input = parent.addInput(proxy, 'value', addParams).on('change', ev => {
                     if (proxy.listedOnChange === false) return // used in tpImageInputGenerator
                     if (live.editing) return // a liveUpdate edit ends in tpLiveTextInput, not on a refresh
+                    // a refresh reads the property; Tweakpane's step and range then can change the value it shows
+                    // (0.7 with step 0.01 is 0.7000000000000001), and that is not an edit: the property keeps its value
+                    if (proxy.refreshing) return
                     // console.log(ev.last ?? true)
                     config.dispatchMode = 'immediate' // this is required so that the value is set before the next uiRefresh.
-                    renderer.methods.setValue(config, proxy.value_ ?? proxy.value, {last: ev.last ?? true}, proxy.forceOnChange || false)
+                    renderer.methods.setValue(config, proxy.value_ ?? stepValue(proxy.value, inputParams), {last: ev.last ?? true}, proxy.forceOnChange || false)
                 })
                 if (input && typeof proxy.value === 'string') tpLiveTextInput(input as InputBindingApi<any, any>, config, renderer, live)
             }
@@ -284,9 +313,12 @@ export const tpInputGenerator = (parent: FolderApi, config: UiObjectConfig, rend
         (input?.controller_.valueController.view as TextView<any>).inputElement?.setAttribute('placeholder', getOrCall(config.placeholder) ?? '')
 
         try {
+            proxy.refreshing = true
             input.refresh()
         } catch (e) {
             console.warn(e)
+        } finally {
+            proxy.refreshing = false
         }
 
         const domChildren = getOrCall(config.domChildren, [])
