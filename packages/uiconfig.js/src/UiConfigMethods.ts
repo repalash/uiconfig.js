@@ -112,15 +112,11 @@ export class UiConfigMethods {
                 c.onUndoRedo && c.onUndoRedo(c)
                 c.uid.uiRefresh?.(false)
             }
+            // the promises are returned, for a caller that waits for the value (the undo step of a script in the agent
+            // renderer runs its changes one after the other); the undo manager does not wait
             return {
-                undo: ()=>{
-                    // console.log('undo', c.lastVal)
-                    this.setValue(c.uid, c.lastVal, c.props, undefined, false).then(ref)
-                },
-                redo: ()=>{
-                    // console.log('redo', c.val)
-                    this.setValue(c.uid, c.val, c.props, undefined, false).then(ref)
-                },
+                undo: async()=> this.setValue(c.uid, c.lastVal, c.props, undefined, false).then(ref),
+                redo: async()=> this.setValue(c.uid, c.val, c.props, undefined, false).then(ref),
             }
         },
         [undoCommandTypes.action]: (c: ActionCommand)=>{

@@ -415,7 +415,16 @@ export class UiConfigForm extends UiConfigRendererBase {
         const merge = !!u && u.config === c && u.obj === obj && u.key === key && um.peek() === u.cmd && (continuing || now - u.time < 1000)
         const first = merge && u ? u.before : before
         const after = clonePrimitive(value)
-        const cmd = {undo: () => this._atDispatch(c, () => apply(first, true, true)), redo: () => this._atDispatch(c, () => apply(after, true, true))}
+        // uid, lastVal and val as the set-value steps of uiconfig.js: who reads the undo history (the agent renderer's
+        // history() and changes()) knows the setting and its values
+        const cmd = {
+            uid: c, lastVal: first, val: after,
+            // a promise only when the change waits for its event (_atDispatchDone)
+            // eslint-disable-next-line @typescript-eslint/promise-function-async
+            undo: () => this._atDispatchDone(c, () => apply(first, true, true)),
+            // eslint-disable-next-line @typescript-eslint/promise-function-async
+            redo: () => this._atDispatchDone(c, () => apply(after, true, true)),
+        }
         if (merge) um.replaceLast(cmd)
         else um.record(cmd)
         this._undo = {config: c, obj, key, cmd, time: now, before: first}
@@ -426,14 +435,36 @@ export class UiConfigForm extends UiConfigRendererBase {
      * uiconfig.js applies a value (`runAtEvent`)
      */
     private _atDispatch(c: UiObjectConfig, run: () => void) {
+        if (this._runsNow(c)) return run()
+        void this._atEvent(c, run)
+    }
+
+    /**
+     * As {@link _atDispatch}, for a caller that waits for the change: the undo and redo of the form's steps, which the
+     * agent renderer waits for before its next step. A promise only when the change waits for the event: run now, it is
+     * done when this returns, and an undo manager that runs its commands in order goes on at once.
+     */
+    // eslint-disable-next-line @typescript-eslint/promise-function-async -- sync when it runs now (see above)
+    private _atDispatchDone(c: UiObjectConfig, run: () => void): Promise<void> | undefined {
+        if (this._runsNow(c)) {
+            run()
+            return undefined
+        }
+        return this._atEvent(c, run)
+    }
+
+    /**
+     * Whether a change of the config runs now: its dispatchMode is immediate, or the form is disposed (it has no frames:
+     * the form made in its place (onStructureChange) schedules it (the undo of an older edit), else it runs now)
+     */
+    private _runsNow(c: UiObjectConfig) {
         const mode = getOrCall(c.dispatchMode, c) ?? UiConfigMethods.DefaultDispatchMode
-        if (mode === 'immediate') return run()
-        // a disposed form has no frames: the form made in its place (onStructureChange) schedules it (the undo of an older
-        // edit), else it runs now
-        const host = this._live
-        if (host._disposed) return run()
-        // later, in a frame listener: an error goes to onError, not to an unhandled rejection
-        void host.methods.runAtEvent(c, () => {
+        return mode === 'immediate' || this._live._disposed
+    }
+
+    /** Later, in a frame listener of the live form: an error goes to onError, so the promise never rejects */
+    private async _atEvent(c: UiObjectConfig, run: () => void) {
+        return this._live.methods.runAtEvent(c, () => {
             try {
                 run()
             } catch (e) {

@@ -184,6 +184,98 @@ describe('UiConfigForm', () => {
         expect(events).toEqual([['field', 4, 1], ['folder', 4, 1]])
     })
 
+    test('its undo steps name the setting and its values: the agent renderer sees the person\'s edits', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const folder: UiObjectConfig = {type: 'folder', label: 'Shape', children: [field]}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form = new UiConfigForm([folder], {undoManager})
+        const agent = new UiConfigRendererAgent(undoManager)
+        agent.appendChild(folder)
+        agent.outline('', 2)
+        agent.seen()
+        const [input] = row(form, 'Radius').inputs
+        input.value = '4'
+        input.fire('change')
+        expect(agent.changes()).toBe('Changed since your last turn:\n- shape/radius: 1 → 4 (by person)')
+        expect(agent.history()).toBe('#0 shape/radius: 1 → 4 (by person)')
+        expect(undoManager.stack[0]).toMatchObject({uid: field, lastVal: 1, val: 4})
+    })
+
+    test('the agent renderer sees a form edit that merges into the step it saw; an undo of a form step can be awaited', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form = new UiConfigForm([field], {undoManager})
+        const agent = new UiConfigRendererAgent(undoManager)
+        agent.appendChild(field)
+        const [input] = row(form, 'Radius').inputs
+        input.value = '4'
+        input.fire('change')
+        agent.get('radius')
+        agent.seen()
+        // the same field again within a second: the form replaces its last step (one step from the first value)
+        input.value = '5'
+        input.fire('change')
+        expect(undoManager.stack).toHaveLength(1)
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 5 (by person)')
+
+        // with a dispatchMode, the undo of a form step waits for the event that writes the value
+        const t2 = {size: 1}
+        const um2 = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form2 = new UiConfigForm([{type: 'number', label: 'Size', property: [t2, 'size'], dispatchMode: 'postFrame'}], {undoManager: um2})
+        const [size] = row(form2, 'Size').inputs
+        size.value = '3'
+        size.fire('change')
+        await new Promise(r => setTimeout(r, 20))
+        expect(t2.size).toBe(3)
+        await (um2.stack[0] as any).undo()
+        expect(t2.size).toBe(1)
+    })
+
+    test('the agent renderer sees a form edit that the person undid or redid since it saw the value', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const undoManager = new JSUndoManager({limit: 100, debug: false, bindHotKeys: false})
+        const form = new UiConfigForm([field], {undoManager})
+        const agent = new UiConfigRendererAgent(undoManager)
+        agent.appendChild(field)
+        const [input] = row(form, 'Radius').inputs
+        input.value = '4'
+        input.fire('change')
+        agent.get('radius')
+        agent.seen()
+        undoManager.undo() // the person, with the form's undo
+        expect(target.radius).toBe(1)
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 1 (by person)')
+        agent.seen()
+        undoManager.redo()
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 1 → 4 (by person)')
+        agent.seen()
+        // an undo and a new edit: the undone step is gone from the stack
+        undoManager.undo()
+        input.value = '7'
+        input.fire('change')
+        expect(agent.changes()).toBe('Changed since your last turn:\n- radius: 4 → 7 (by person)')
+    })
+
+    test('a form that shares a config with the agent renderer shows the value the agent set', async() => {
+        const {UiConfigRendererAgent} = await import('../../src/agent')
+        const target = {radius: 1}
+        const field: UiObjectConfig = {type: 'number', label: 'Radius', property: [target, 'radius']}
+        const form = new UiConfigForm([field])
+        const agent = new UiConfigRendererAgent()
+        agent.appendChild(field)
+        const [input] = row(form, 'Radius').inputs
+        expect(input.value).toBe('1')
+        await agent.set('radius', 6)
+        await new Promise(r => setTimeout(r, 50))
+        expect(row(form, 'Radius').inputs[0].value).toBe('6')
+    })
+
     test('children with only a path use the binding of their folder, also in a nested folder', () => {
         const person = {name: {first: 'Ada'}, born: {year: 1815}}
         const form = new UiConfigForm([{type: 'folder', label: 'Person', value: person, children: [
