@@ -66,6 +66,18 @@ describe('UiConfigRendererAgent', () => {
         expect(() => agent.outline('nope')).toThrow(/no setting at "nope"/)
     })
 
+    test('set: refreshes a config of an older renderer, whose uiRefresh takes the mode first (webgi v0)', async() => {
+        const {agent, root, diamond} = scene()
+        const dispersion = (root.children![0] as UiObjectConfig).children![0] as UiObjectConfig
+        const modes: unknown[] = []
+        const queues: Record<string, unknown[]> = {preFrame: [], postFrame: []}
+        // as webgi v0's Tweakpane renderer: uiRefresh(mode = 'postFrame', deep = false, delay = 0), a queue per mode
+        dispersion.uiRefresh = ((mode: any = 'postFrame') => { modes.push(mode); queues[mode].find(() => false) }) as any
+        expect(await agent.set('scene/diamond/dispersion', 0.05)).toEqual(['scene/diamond/dispersion: 0.02 → 0.05'])
+        expect(diamond.dispersion).toBe(0.05)
+        expect(modes).toEqual(['postFrame'])
+    })
+
     test('find: every word, in the path or the label; a limit', () => {
         const {agent} = scene()
         expect(agent.find('diamond disp')).toBe('scene/diamond/dispersion · Dispersion: 0.02 (slider, 0…0.1)')

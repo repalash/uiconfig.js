@@ -750,8 +750,10 @@ export class UiConfigRendererAgent extends UiConfigRendererBase {
                     this._scriptSteps?.add(st)
                     break
                 }
-                // the panels that show it draw the new value, as after an undo (SetValue runs the change handlers only)
-                c.uiRefresh?.(false)
+                // the panels that show it draw the new value, as after an undo (SetValue runs the change handlers only).
+                // No arguments: the defaults (not deep, postFrame) are the same in every renderer, and older renderers
+                // (webgi v0's Tweakpane) take the mode first, uiRefresh(mode, deep), where `false` broke the refresh
+                c.uiRefresh?.()
                 const seen = seenValue(this._read(c))
                 this._baseline.set(keyOf(c), seen)
                 const now = seen.text
